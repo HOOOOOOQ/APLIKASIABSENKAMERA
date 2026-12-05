@@ -4,11 +4,14 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  # Batas bawah mengikuti dependensi yang paling ketat: file_selector_android
-  # 0.5.2+11 butuh Dart >= 3.12 (Flutter >= 3.44). share_plus 13.3.1 butuh
-  # Dart >= 3.10, flutter_secure_storage 11.x butuh Dart >= 3.8, sedangkan
-  # google_sign_in 7.x hanya butuh Dart >= 3.7.
-  sdk: '>=3.12.0 <4.0.0'
+  # google_sign_in 7.x butuh Dart >= 3.7 (Flutter >= 3.29), flutter_lints 6.x
+  # butuh Dart >= 3.8, share_plus 13.x butuh Dart >= 3.10, dan
+  # file_selector_android 0.5.2+11 butuh Dart >= 3.12 (Flutter >= 3.44) — jadi
+  # `flutter pub get` praktis mensyaratkan Flutter 3.44+. Versi bahasa paket
+  # sendiri tetap 3.7 (formatter tall-style): dengan bahasa 3.12 analyzer
+  # juga melaporkan lint baru (`use_null_aware_elements` dan
+  # `prefer_initializing_formals` untuk field privat) pada kode yang sudah ada.
+  sdk: '>=3.7.0 <4.0.0'
 
 dependencies:
   flutter:
