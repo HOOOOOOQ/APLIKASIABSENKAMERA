@@ -809,8 +809,13 @@ test(
     assert.equal(deactivated.status, 200, JSON.stringify(deactivated.body));
     assert.equal(deactivated.body.data.schedule.isActive, false);
 
+    // Jadwal yang dinonaktifkan tidak lagi muncul di daftar (yang tersisa
+    // hanya jadwal "ghost" milik guru yang sama).
     const hidden = await request(app).get(`${API}/schedules`).set('Authorization', auth(guru));
-    assert.equal(hidden.body.data.schedules.length, 0);
+    assert.equal(
+      hidden.body.data.schedules.some((item) => item.id === scheduleId),
+      false,
+    );
 
     const reactivated = await request(app)
       .patch(`${API}/schedules/${scheduleId}`)
