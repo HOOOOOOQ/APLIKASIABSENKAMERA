@@ -13,6 +13,16 @@ async function connectDatabase() {
     serverSelectionTimeoutMS: 10000,
   });
   logger.info(`MongoDB terhubung (db: ${mongoose.connection.name})`);
+
+  if (env.NODE_ENV !== 'production') {
+    try {
+      const { migrateIndexes } = require('../seeds/migrateIndexes');
+      await migrateIndexes();
+    } catch (error) {
+      // Index hanya optimisation/per constraint; aplikasi tetap jalan tanpa itu.
+      logger.error('Migrasi index otomatis gagal:', error.message);
+    }
+  }
 }
 
 async function disconnectDatabase() {

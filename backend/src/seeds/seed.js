@@ -2,8 +2,9 @@
 
 /**
  * Seed data awal:
+ *   - Kelas & mata pelajaran contoh
+ *   - Matriks role → permission (RBAC) dan pengaturan sekolah
  *   - Super admin (dari env SUPER_ADMIN_*)
- *   - Kelas contoh
  *   - Akun demo (siswa aktif & pending) — hanya di development atau bila
  *     SEED_DEMO_PASSWORD diisi.
  *
@@ -17,6 +18,9 @@ const logger = require('../config/logger');
 const { connectDatabase, disconnectDatabase } = require('../config/database');
 const User = require('../modules/users/user.model');
 const Class = require('../modules/classes/class.model');
+const Subject = require('../modules/subjects/subject.model');
+const Setting = require('../modules/settings/setting.model');
+const roleService = require('../modules/roles/role.service');
 
 const SAMPLE_CLASSES = [
   { name: 'X IPA 1', level: 'X', major: 'IPA' },
@@ -26,6 +30,19 @@ const SAMPLE_CLASSES = [
   { name: 'XI IPS 1', level: 'XI', major: 'IPS' },
   { name: 'XII IPA 1', level: 'XII', major: 'IPA' },
   { name: 'XII IPS 1', level: 'XII', major: 'IPS' },
+];
+
+const SAMPLE_SUBJECTS = [
+  { code: 'MTK', name: 'Matematika' },
+  { code: 'BIN', name: 'Bahasa Indonesia' },
+  { code: 'BIG', name: 'Bahasa Inggris' },
+  { code: 'FIS', name: 'Fisika' },
+  { code: 'KIM', name: 'Kimia' },
+  { code: 'BIO', name: 'Biologi' },
+  { code: 'SEJ', name: 'Sejarah' },
+  { code: 'PKN', name: 'Pendidikan Kewarganegaraan' },
+  { code: 'PJOK', name: 'Pendidikan Jasmani' },
+  { code: 'TIK', name: 'Informatika' },
 ];
 
 function randomPassword() {
@@ -66,6 +83,28 @@ async function run() {
     if (result.upsertedCount > 0) createdClasses += 1;
   }
   logger.info(`Kelas: ${createdClasses} dibuat, ${SAMPLE_CLASSES.length - createdClasses} sudah ada`);
+
+  // 1b. Mata pelajaran contoh
+  let createdSubjects = 0;
+  for (const item of SAMPLE_SUBJECTS) {
+    const result = await Subject.updateOne(
+      { code: item.code },
+      { $setOnInsert: { ...item, isActive: true } },
+      { upsert: true },
+    );
+    if (result.upsertedCount > 0) createdSubjects += 1;
+  }
+  logger.info(
+    `Mata pelajaran: ${createdSubjects} dibuat, ${SAMPLE_SUBJECTS.length - createdSubjects} sudah ada`,
+  );
+
+  // 1c. Matriks role → permission (dasar RBAC)
+  const roles = await roleService.seedRoles();
+  logger.info(`Role: ${roles.created} dibuat, ${roles.updated} diperbarui`);
+
+  // 1d. Pengaturan sekolah (dokumen tunggal)
+  await Setting.updateOne({ key: 'school' }, { $setOnInsert: { key: 'school' } }, { upsert: true });
+  logger.info('Pengaturan sekolah siap');
 
   // 2. Super admin
   const adminPassword = env.SUPER_ADMIN_PASSWORD || randomPassword();

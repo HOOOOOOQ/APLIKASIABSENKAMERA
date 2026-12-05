@@ -51,6 +51,7 @@ const logoutAll = asyncHandler(async (req, res) => {
 });
 
 const me = asyncHandler(async (req, res) => {
+  await req.user.populate('classId', 'name');
   return sendSuccess(res, { user: req.user.toPublicJSON() });
 });
 

@@ -14,6 +14,13 @@ const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 const authRoutes = require('./modules/auth/auth.routes');
 const userRoutes = require('./modules/users/user.routes');
 const classRoutes = require('./modules/classes/class.routes');
+const subjectRoutes = require('./modules/subjects/subject.routes');
+const scheduleRoutes = require('./modules/schedules/schedule.routes');
+const attendanceRoutes = require('./modules/attendances/attendance.routes');
+const reportRoutes = require('./modules/reports/report.routes');
+const roleRoutes = require('./modules/roles/role.routes');
+const auditRoutes = require('./modules/audit/audit.routes');
+const settingRoutes = require('./modules/settings/setting.routes');
 
 const allowedOrigins = env.CORS_ORIGINS.split(',')
   .map((origin) => origin.trim())
@@ -64,6 +71,13 @@ function createApp() {
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/users', userRoutes);
   app.use('/api/v1/classes', classRoutes);
+  app.use('/api/v1/subjects', subjectRoutes);
+  app.use('/api/v1/schedules', scheduleRoutes);
+  app.use('/api/v1/attendances', attendanceRoutes);
+  app.use('/api/v1/reports', reportRoutes);
+  app.use('/api/v1/roles', roleRoutes);
+  app.use('/api/v1/audit-logs', auditRoutes);
+  app.use('/api/v1/settings', settingRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

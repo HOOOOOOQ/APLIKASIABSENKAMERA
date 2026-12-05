@@ -80,6 +80,7 @@ async function register({ name, email, password, meta }) {
   }
 
   const tokens = await issueSession(user, meta);
+  await user.populate('classId', 'name');
   return { user: user.toPublicJSON(), tokens, isNewUser: true };
 }
 
@@ -105,6 +106,7 @@ async function loginWithEmail({ email, password, meta }) {
   await user.save();
 
   const tokens = await issueSession(user, meta);
+  await user.populate('classId', 'name');
   return { user: user.toPublicJSON(), tokens, isNewUser: false };
 }
 
@@ -173,6 +175,7 @@ async function loginWithGoogle({ idToken, meta }) {
   assertNotSuspended(user);
 
   const tokens = await issueSession(user, meta);
+  await user.populate('classId', 'name');
   return { user: user.toPublicJSON(), tokens, isNewUser };
 }
 

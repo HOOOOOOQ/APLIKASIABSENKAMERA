@@ -44,6 +44,13 @@ function errorHandler(err, req, res, next) {
     statusCode = 400;
     code = 'INVALID_JSON';
     message = 'Body JSON tidak valid';
+  } else if (err.name === 'MulterError') {
+    statusCode = 400;
+    code = 'UPLOAD_ERROR';
+    message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'Ukuran file melebihi batas 2 MB'
+        : `Upload gagal: ${err.message}`;
   }
 
   if (statusCode >= 500) {

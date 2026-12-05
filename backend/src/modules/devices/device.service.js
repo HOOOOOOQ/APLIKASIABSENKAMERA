@@ -43,6 +43,16 @@ async function revokeAllSessions(userId) {
   return result.modifiedCount;
 }
 
+/** Mencabut semua sesi kecuali sesi yang sedang dipakai. */
+async function revokeOtherSessions(userId, keepSessionId) {
+  const filter = { userId, isActive: true };
+  if (keepSessionId) filter._id = { $ne: keepSessionId };
+  const result = await Device.updateMany(filter, {
+    $set: { isActive: false, revokedAt: new Date() },
+  });
+  return result.modifiedCount;
+}
+
 async function listActiveSessions(userId, currentSessionId) {
   const sessions = await Device.find({ userId, isActive: true }).sort({ lastActiveAt: -1 });
   return sessions.map((session) => session.toPublicJSON(currentSessionId));
@@ -53,5 +63,6 @@ module.exports = {
   findActiveSession,
   revokeSession,
   revokeAllSessions,
+  revokeOtherSessions,
   listActiveSessions,
 };

@@ -22,7 +22,15 @@ const validate = (schema, source = 'body') => (req, res, next) => {
       ),
     );
   }
-  req[source] = result.data;
+  // Express 4 mendefinisikan req.query sebagai getter-only, jadi tidak bisa
+  // di-assign langsung. Simpan hasil parse sebagai own property agar handler
+  // tetap membaca req.query yang sudah bersih.
+  Object.defineProperty(req, source, {
+    value: result.data,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
   return next();
 };
 

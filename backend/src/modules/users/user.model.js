@@ -35,8 +35,8 @@ const userSchema = new mongoose.Schema(
     },
     // Hash bcrypt; tidak pernah dikirim ke klien (select: false).
     passwordHash: { type: String, default: null, select: false },
-    // Unik hanya untuk akun yang pernah login dengan Google (sparse).
-    googleId: { type: String, default: null, unique: true, sparse: true },
+    // Unik hanya untuk akun yang pernah login dengan Google (lihat index di bawah).
+    googleId: { type: String, default: null },
 
     avatarUrl: { type: String, default: null },
 
@@ -81,8 +81,17 @@ const userSchema = new mongoose.Schema(
 
 // Index pendukung query admin (filter role + status).
 userSchema.index({ role: 1, status: 1 });
-userSchema.index({ nis: 1 }, { unique: true, sparse: true });
-userSchema.index({ nip: 1 }, { unique: true, sparse: true });
+
+// Index unik memakai partial filter, bukan `sparse`. Sparse index tetap
+// mengindeks dokumen yang field-nya bernilai null, sehingga dua akun tanpa
+// NIS/NIP/Google akan bentrok (E11000). Partial `$type: 'string'` hanya
+// mengindeks nilai string.
+userSchema.index(
+  { googleId: 1 },
+  { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } },
+);
+userSchema.index({ nis: 1 }, { unique: true, partialFilterExpression: { nis: { $type: 'string' } } });
+userSchema.index({ nip: 1 }, { unique: true, partialFilterExpression: { nip: { $type: 'string' } } });
 
 /** Bentuk JSON aman untuk dikirim ke klien. */
 userSchema.methods.toPublicJSON = function toPublicJSON() {
