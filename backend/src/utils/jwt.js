@@ -18,7 +18,13 @@ function signAccessToken(payload) {
 }
 
 function signRefreshToken(payload) {
-  return jwt.sign(payload, env.JWT_REFRESH_SECRET, { expiresIn: env.JWT_REFRESH_EXPIRES_IN });
+  // jti membuat setiap refresh token unik, sehingga rotasi token benar-benar
+  // mengubah nilai token walau payload dan detik pembuatan sama.
+  return jwt.sign(
+    { ...payload, jti: crypto.randomUUID() },
+    env.JWT_REFRESH_SECRET,
+    { expiresIn: env.JWT_REFRESH_EXPIRES_IN },
+  );
 }
 
 function verifyAccessToken(token) {

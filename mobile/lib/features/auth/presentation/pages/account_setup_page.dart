@@ -259,7 +259,7 @@ class _AccountSetupPageState extends ConsumerState<AccountSetupPage> {
                             prefixIcon: Icons.phone_outlined,
                             keyboardType: TextInputType.phone,
                             textInputAction: TextInputAction.done,
-                            autofillHints: const [AutofillHints.phone],
+                            autofillHints: const [AutofillHints.telephoneNumber],
                             validator: (value) => Validators.phone(
                               value,
                               emptyMessage: l10n.fieldRequired,

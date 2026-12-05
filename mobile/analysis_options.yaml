@@ -6,9 +6,13 @@ analyzer:
     - build/**
     - android/**
   errors:
-    # Deprecated API tetap boleh muncul sebagai peringatan, bukan error.
-    deprecated_member_use: warning
-    deprecated_member_use_from_same_package: warning
+    # Flutter 3.47+ memindahkan Material ke package:material_ui/material_ui.dart
+    # dan menandai package:flutter/material.dart sebagai deprecated. Kode ini
+    # sengaja tetap memakai material.dart supaya bisa dibangun di semua Flutter
+    # stable (>= 3.29). Migrasi ke material_ui dilakukan setelah API-nya stabil;
+    # selama itu peringatan deprecasi disembunyikan agar analyze tetap bersih.
+    deprecated_member_use: ignore
+    deprecated_member_use_from_same_package: ignore
 
 linter:
   rules:

@@ -9,8 +9,6 @@ AppException mapDioException(DioException error) {
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
       return const NetworkException('Koneksi ke server terlalu lama.');
-    case DioExceptionType.connectionError:
-      return const NetworkException();
     case DioExceptionType.cancel:
       return const NetworkException('Permintaan dibatalkan.');
     case DioExceptionType.badCertificate:
@@ -20,7 +18,8 @@ AppException mapDioException(DioException error) {
       );
     case DioExceptionType.badResponse:
       return _fromResponse(error.response);
-    case DioExceptionType.unknown:
+    default:
+      // connectionError, unknown, transformTimeout, dan tipe baru di masa depan.
       return const NetworkException();
   }
 }

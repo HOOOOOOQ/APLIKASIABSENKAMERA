@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -51,7 +53,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         ? l10n.otpSent
         : '${l10n.otpSent} • ${l10n.debugOtp}: $debugOtp';
     showSuccessToast(mounted ? context : null, message);
-    if (mounted) context.push('/verify-otp', extra: email);
+    if (mounted) unawaited(context.push('/verify-otp', extra: email));
   }
 
   @override

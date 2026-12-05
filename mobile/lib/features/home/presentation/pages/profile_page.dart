@@ -185,7 +185,7 @@ class _Avatar extends StatelessWidget {
           ? Image.network(
               avatarUrl,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => _initials(context),
+              errorBuilder: (_, _, _) => _initials(context),
             )
           : _initials(context),
     );

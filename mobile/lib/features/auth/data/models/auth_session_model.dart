@@ -23,6 +23,10 @@ class AuthSessionModel extends AuthSession {
     super.isNewUser,
   });
 
+  /// Tipe [user] dipersempit ke [UserModel] (field di superclass bertipe `User`).
+  @override
+  UserModel get user => super.user as UserModel;
+
   factory AuthSessionModel.fromJson(Map<String, dynamic> json) =>
       AuthSessionModel(
         user: UserModel.fromJson(json['user'] as Map<String, dynamic>),

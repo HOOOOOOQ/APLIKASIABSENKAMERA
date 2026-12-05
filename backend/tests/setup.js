@@ -7,3 +7,4 @@ process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test-refresh
 process.env.JWT_ACCESS_EXPIRES_IN = '15m';
 process.env.JWT_REFRESH_EXPIRES_IN = '30d';
 process.env.OTP_DEBUG = 'false';
+process.env.OTP_RATE_LIMIT_MAX = '1000';

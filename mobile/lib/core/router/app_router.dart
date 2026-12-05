@@ -58,16 +58,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       );
     },
     routes: [
-      GoRoute(path: '/splash', builder: (_, __) => const SplashPage()),
+      GoRoute(path: '/splash', builder: (_, _) => const SplashPage()),
       GoRoute(
         path: '/onboarding',
-        builder: (_, __) => const OnboardingPage(),
+        builder: (_, _) => const OnboardingPage(),
       ),
-      GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
-      GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),
       GoRoute(
         path: '/forgot-password',
-        builder: (_, __) => const ForgotPasswordPage(),
+        builder: (_, _) => const ForgotPasswordPage(),
       ),
       GoRoute(
         path: '/verify-otp',
@@ -81,40 +81,40 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/account-setup',
-        builder: (_, __) => const AccountSetupPage(),
+        builder: (_, _) => const AccountSetupPage(),
       ),
       GoRoute(
         path: '/pending-verification',
-        builder: (_, __) => const PendingVerificationPage(),
+        builder: (_, _) => const PendingVerificationPage(),
       ),
-      GoRoute(path: '/lock', builder: (_, __) => const LockPage()),
-      GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
-      GoRoute(path: '/sessions', builder: (_, __) => const SessionsPage()),
+      GoRoute(path: '/lock', builder: (_, _) => const LockPage()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
+      GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             HomeShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
-            routes: [GoRoute(path: '/', builder: (_, __) => const HomePage())],
+            routes: [GoRoute(path: '/', builder: (_, _) => const HomePage())],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/schedule',
-                builder: (_, __) => const SchedulePage(),
+                builder: (_, _) => const SchedulePage(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/chat', builder: (_, __) => const ChatPage()),
+              GoRoute(path: '/chat', builder: (_, _) => const ChatPage()),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/profile',
-                builder: (_, __) => const ProfilePage(),
+                builder: (_, _) => const ProfilePage(),
               ),
             ],
           ),

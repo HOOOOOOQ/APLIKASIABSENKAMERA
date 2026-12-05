@@ -21,8 +21,8 @@ final class ServerFailure extends Failure {
 
 final class NetworkFailure extends Failure {
   const NetworkFailure([
-    String message = 'Tidak dapat terhubung ke server. Periksa koneksimu.',
-  ]) : super(message, code: 'NETWORK_ERROR');
+    super.message = 'Tidak dapat terhubung ke server. Periksa koneksimu.',
+  ]) : super(code: 'NETWORK_ERROR');
 }
 
 final class AuthFailure extends Failure {
@@ -41,14 +41,14 @@ final class ValidationFailure extends Failure {
 
 final class CacheFailure extends Failure {
   const CacheFailure([
-    String message = 'Data lokal tidak tersedia.',
-  ]) : super(message, code: 'CACHE_ERROR');
+    super.message = 'Data lokal tidak tersedia.',
+  ]) : super(code: 'CACHE_ERROR');
 }
 
 final class UnexpectedFailure extends Failure {
   const UnexpectedFailure([
-    String message = 'Terjadi kesalahan tak terduga.',
-  ]) : super(message, code: 'UNEXPECTED');
+    super.message = 'Terjadi kesalahan tak terduga.',
+  ]) : super(code: 'UNEXPECTED');
 }
 
 /// Kegagalan alur Google Sign-In (dibatalkan / belum dikonfigurasi).

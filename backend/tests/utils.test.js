@@ -39,6 +39,11 @@ test('access & refresh token ditandatangani dan diverifikasi', () => {
   const refresh = signRefreshToken({ sub: 'u1', sid: 's1' });
   assert.equal(verifyRefreshToken(refresh).sub, 'u1');
 
+  // Setiap refresh token unik (jti) walau payload & waktunya sama.
+  const refreshAgain = signRefreshToken({ sub: 'u1', sid: 's1' });
+  assert.notEqual(refresh, refreshAgain);
+  assert.ok(verifyRefreshToken(refresh).jti);
+
   // Token tidak bisa saling diverifikasi antar secret.
   assert.throws(() => verifyAccessToken(refresh));
 });

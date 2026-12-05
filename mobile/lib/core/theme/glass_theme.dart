@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
@@ -152,8 +154,8 @@ class GlassTheme extends ThemeExtension<GlassTheme> {
       screentoneColor: Color.lerp(screentoneColor, other.screentoneColor, t)!,
       inkColor: Color.lerp(inkColor, other.inkColor, t)!,
       captionColor: Color.lerp(captionColor, other.captionColor, t)!,
-      blurSigma: lerpDouble(blurSigma, other.blurSigma, t),
-      radius: lerpDouble(radius, other.radius, t),
+      blurSigma: lerpDouble(blurSigma, other.blurSigma, t) ?? blurSigma,
+      radius: lerpDouble(radius, other.radius, t) ?? radius,
     );
   }
 }

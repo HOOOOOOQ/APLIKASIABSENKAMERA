@@ -26,15 +26,15 @@ class ServerException extends AppException {
 /// Gagal terhubung ke server (timeout, offline, DNS).
 class NetworkException extends AppException {
   const NetworkException([
-    String message = 'Tidak dapat terhubung ke server. Periksa koneksimu.',
-  ]) : super(message, code: 'NETWORK_ERROR');
+    super.message = 'Tidak dapat terhubung ke server. Periksa koneksimu.',
+  ]) : super(code: 'NETWORK_ERROR');
 }
 
 /// Token tidak valid / sesi berakhir.
 class UnauthorizedException extends AppException {
   const UnauthorizedException([
-    String message = 'Sesi berakhir. Silakan masuk kembali.',
-  ]) : super(message, code: 'UNAUTHORIZED', statusCode: 401);
+    super.message = 'Sesi berakhir. Silakan masuk kembali.',
+  ]) : super(code: 'UNAUTHORIZED', statusCode: 401);
 }
 
 /// Data yang dikirim tidak valid (400/422).
@@ -48,6 +48,6 @@ class ValidationException extends AppException {
 /// Gagal membaca data lokal.
 class CacheException extends AppException {
   const CacheException([
-    String message = 'Data lokal tidak tersedia.',
-  ]) : super(message, code: 'CACHE_ERROR');
+    super.message = 'Data lokal tidak tersedia.',
+  ]) : super(code: 'CACHE_ERROR');
 }

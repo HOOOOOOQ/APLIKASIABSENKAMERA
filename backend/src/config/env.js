@@ -35,6 +35,8 @@ const envSchema = z
 
     OTP_TTL_MINUTES: z.coerce.number().int().positive().default(10),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+    OTP_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(10 * 60 * 1000),
+    OTP_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
     OTP_DEBUG: z.enum(['true', 'false']).default('false'),
 
     SUPER_ADMIN_NAME: z.string().default('Super Admin'),

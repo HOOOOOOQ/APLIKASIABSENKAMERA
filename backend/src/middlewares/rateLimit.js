@@ -8,32 +8,38 @@ const jsonMessage = (message) => ({
   error: { code: 'RATE_LIMITED', message },
 });
 
+/** Membuat middleware rate limit dengan amplop error yang konsisten. */
+function createLimiter({ windowMs, limit, message, skipSuccessfulRequests = false }) {
+  return rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests,
+    message: jsonMessage(message),
+  });
+}
+
 /** Rate limit umum untuk seluruh endpoint /api/v1. */
-const apiLimiter = rateLimit({
+const apiLimiter = createLimiter({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   limit: env.RATE_LIMIT_MAX,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: jsonMessage('Terlalu banyak permintaan. Coba lagi beberapa saat lagi.'),
+  message: 'Terlalu banyak permintaan. Coba lagi beberapa saat lagi.',
 });
 
 /** Rate limit ketat untuk endpoint autentikasi (login, register, Google). */
-const authLimiter = rateLimit({
+const authLimiter = createLimiter({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   limit: env.AUTH_RATE_LIMIT_MAX,
-  standardHeaders: true,
-  legacyHeaders: false,
   skipSuccessfulRequests: true,
-  message: jsonMessage('Terlalu banyak percobaan login. Coba lagi nanti.'),
+  message: 'Terlalu banyak percobaan login. Coba lagi nanti.',
 });
 
 /** Rate limit khusus OTP (mencegah brute-force & spam email). */
-const otpLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  limit: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: jsonMessage('Terlalu banyak permintaan OTP. Coba lagi dalam 10 menit.'),
+const otpLimiter = createLimiter({
+  windowMs: env.OTP_RATE_LIMIT_WINDOW_MS,
+  limit: env.OTP_RATE_LIMIT_MAX,
+  message: 'Terlalu banyak permintaan OTP. Coba lagi beberapa saat lagi.',
 });
 
-module.exports = { apiLimiter, authLimiter, otpLimiter };
+module.exports = { createLimiter, apiLimiter, authLimiter, otpLimiter };

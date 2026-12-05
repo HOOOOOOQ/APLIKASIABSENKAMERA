@@ -8,7 +8,6 @@ import '../datasources/auth_local_data_source.dart';
 import '../datasources/auth_remote_data_source.dart';
 import '../datasources/google_auth_service.dart';
 import '../models/auth_session_model.dart';
-import '../models/user_model.dart';
 
 /// Implementasi repository: menggabungkan remote, local, dan Google SDK.
 class AuthRepositoryImpl implements AuthRepository {
