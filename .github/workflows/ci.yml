@@ -42,11 +42,17 @@ jobs:
 
       - name: Analyze
         id: analyze
-        run: flutter analyze 2>&1 | tee analyze.log
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter analyze 2>&1 | tee analyze.log
 
       - name: Test
         id: test
-        run: flutter test --coverage 2>&1 | tee test.log
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test --coverage 2>&1 | tee test.log
 
       - name: Build APK debug (opsional)
         if: github.event_name == 'workflow_dispatch' && inputs.build_apk
@@ -144,7 +150,10 @@ jobs:
 
       - name: Test (unit + integrasi)
         id: test
-        run: npm test 2>&1 | tee test.log
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test.log
 
       - name: Ringkasan kegagalan
         if: failure()
