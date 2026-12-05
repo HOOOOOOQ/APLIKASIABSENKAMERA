@@ -72,22 +72,35 @@ void main() {
 
   /// Menggulir sheet sampai [label] masuk area terlihat.
   ///
-  /// Isi sheet berupa ListView. Pada layar uji, font uji membuat teks jauh
-  /// lebih lebar sehingga tombol bisa berada di luar area terlihat. Finder
-  /// bawaan (`skipOffstage: true`) hanya mencari widget yang terlihat, jadi
-  /// pencarian awal memakai `skipOffstage: false`.
+  /// Isi sheet berupa ListView yang bisa melebihi tinggi layar. Finder bawaan
+  /// (`skipOffstage: true`) hanya mencari widget yang terlihat, dan item di
+  /// luar cache ListView belum dibangun sama sekali. Karena itu pencarian
+  /// memakai `skipOffstage: false`, dan ListView di dalam sheet digulir
+  /// langsung lewat posisinya: gesture drag bisa tertahan oleh field teks.
   Future<void> scrollTo(WidgetTester tester, String label) async {
     final anywhere = find.text(label, skipOffstage: false);
-    if (anywhere.evaluate().isNotEmpty) {
-      await tester.ensureVisible(anywhere);
-    } else {
-      // Belum dibangun (di luar cache ListView): gulir bertahap.
-      await tester.scrollUntilVisible(
-        find.text(label),
-        120,
-        scrollable: find.byType(Scrollable).last,
+    final sheetList = find
+        .descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(ListView),
+        )
+        .last;
+    // Scrollable milik ListView (bukan milik field teks di dalamnya).
+    final scrollable = find
+        .descendant(of: sheetList, matching: find.byType(Scrollable))
+        .first;
+
+    for (var i = 0; i < 20 && anywhere.evaluate().isEmpty; i++) {
+      final position = tester.state<ScrollableState>(scrollable).position;
+      if (position.pixels >= position.maxScrollExtent) break;
+      final target = position.pixels + position.viewportDimension;
+      position.jumpTo(
+        target > position.maxScrollExtent ? position.maxScrollExtent : target,
       );
+      await tester.pump();
     }
+
+    await tester.ensureVisible(anywhere);
     await tester.pump();
   }
 

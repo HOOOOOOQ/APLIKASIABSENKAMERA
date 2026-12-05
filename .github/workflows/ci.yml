@@ -85,9 +85,22 @@ jobs:
             };
             // Reporter GitHub mengelompokkan setiap test yang gagal dalam
             // "::group::❌ <file>: <nama> (failed)". Ringkasan ini mengambil
-            // header tiap test yang gagal + 40 baris pertama output-nya,
-            // sehingga semua kegagalan muat di batas 64 KiB tab Checks
-            // (tail log mentah terpotong dan menyembunyikan kegagalan awal).
+            // 20 baris pertama + 80 baris terakhir output tiap test yang
+            // gagal (pesan kegagalan ada di bagian akhir), sehingga semua
+            // kegagalan muat di batas 64 KiB tab Checks (tail log mentah
+            // terpotong dan menyembunyikan kegagalan awal).
+            const detail = (lines, budget) => {
+              const text = lines.length <= 100
+                ? lines.join('\n')
+                : lines.slice(0, 20).join('\n') + '\n…\n' + lines.slice(-80).join('\n');
+              if (text.length <= budget) return text;
+              const head = lines.slice(0, 20).join('\n').slice(0, Math.floor(budget / 4));
+              const tail = lines
+                .slice(-80)
+                .join('\n')
+                .slice(-Math.max(0, budget - head.length - 4));
+              return head + '\n…\n' + tail;
+            };
             const summarize = (log) => {
               const blocks = [];
               let current = null;
@@ -107,9 +120,12 @@ jobs:
               if (blocks.length === 0) {
                 return '(tidak ada test yang gagal)\n\n```text\n' + log.slice(-20000) + '\n```';
               }
-              const parts = blocks.map((block) =>
-                '### ❌ ' + block.header + '\n\n```text\n' +
-                block.lines.slice(0, 40).join('\n') + '\n```');
+              // Nama tiap test yang gagal tetap tampil walau detail-nya
+              // dipotong oleh batas ukuran.
+              const budget = Math.max(2000, Math.floor(54000 / blocks.length));
+              const parts = blocks.map((block, index) =>
+                index + 1 + '. **' + block.header + '**\n\n```text\n' +
+                detail(block.lines, budget) + '\n```');
               parts.push('### Akhir log\n\n```text\n' + log.slice(-1500) + '\n```');
               return parts.join('\n\n');
             };
