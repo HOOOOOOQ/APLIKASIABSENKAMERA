@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- INTERNET diperlukan saat development (hot reload, debugger).
+         usesCleartextTraffic hanya di variant debug agar API lokal (http://10.0.2.2) bisa diakses. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:usesCleartextTraffic="true" />
+</manifest>

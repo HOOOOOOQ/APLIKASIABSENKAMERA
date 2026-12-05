@@ -1,0 +1,60 @@
+name: smart_absen
+description: SmartAbsen — aplikasi absensi digital sekolah berbasis pengenalan wajah.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  # google_sign_in 7.x & flutter_lints 6.x butuh Dart >= 3.7 (Flutter >= 3.29).
+  sdk: '>=3.7.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any # versi mengikuti flutter_localizations
+
+  # State management & navigasi
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+
+  # Networking
+  dio: ^5.7.0
+
+  # Penyimpanan lokal
+  flutter_secure_storage: ^9.2.2 # token JWT, PIN kunci aplikasi
+  shared_preferences: ^2.3.3 # preferensi tema/bahasa/onboarding
+  crypto: ^3.0.6 # hash PIN
+
+  # Autentikasi
+  google_sign_in: ^7.2.0 # API baru: GoogleSignIn.instance + initialize() + authenticate()
+  local_auth: ^2.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/mascot/
+
+  fonts:
+    - family: Bangers
+      fonts:
+        - asset: assets/fonts/Bangers-Regular.ttf
+    - family: Comic Neue
+      fonts:
+        - asset: assets/fonts/ComicNeue-Regular.ttf
+        - asset: assets/fonts/ComicNeue-Italic.ttf
+          style: italic
+        - asset: assets/fonts/ComicNeue-Bold.ttf
+          weight: 700
+    - family: M PLUS Rounded 1c
+      fonts:
+        - asset: assets/fonts/MPLUSRounded1c-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/MPLUSRounded1c-Bold.ttf
+          weight: 700

@@ -1,0 +1,43 @@
+# ============================================================
+# SmartAbsen — .gitignore
+# ============================================================
+
+# --- Rahasia (JANGAN pernah di-commit) ---
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+key.properties
+google-services.json
+service-account*.json
+
+# --- Flutter / Dart ---
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/build/
+**/coverage/
+**/android/.gradle/
+**/android/local.properties
+**/android/captures/
+**/android/.cxx/
+**/ios/Flutter/
+**/ios/Pods/
+**/ios/.symlinks/
+**/*.iml
+
+# --- Node.js ---
+node_modules/
+npm-debug.log*
+*.log
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.cache/

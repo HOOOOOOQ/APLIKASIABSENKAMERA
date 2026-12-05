@@ -1,0 +1,110 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../theme/glass_theme.dart';
+
+/// App bar kaca dengan blur, judul bergaya komik, dan tombol kembali otomatis.
+class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const GlassAppBar({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actions,
+    this.leading,
+    this.showBackButton = true,
+    this.bottom,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget>? actions;
+  final Widget? leading;
+  final bool showBackButton;
+  final PreferredSizeWidget? bottom;
+
+  @override
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final glass = GlassTheme.of(context);
+
+    final leadingWidget = leading ??
+        (showBackButton && context.canPop()
+            ? IconButton(
+                onPressed: context.pop,
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              )
+            : null);
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: glass.blurSigma,
+          sigmaY: glass.blurSigma,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [glass.glassColorStrong, glass.glassColor],
+            ),
+            border: Border(bottom: BorderSide(color: glass.borderColor)),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: kToolbarHeight,
+                  child: Row(
+                    children: [
+                      if (leadingWidget != null)
+                        leadingWidget
+                      else
+                        const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.headlineSmall,
+                            ),
+                            if (subtitle != null)
+                              Text(
+                                subtitle!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.7),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (actions != null) ...actions!,
+                      const SizedBox(width: 8),
+                    ],
+                  ),
+                ),
+                if (bottom != null) bottom!,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

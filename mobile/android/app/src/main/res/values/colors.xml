@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warna dasar splash: ungu sangat muda (light mode) -->
+    <color name="launch_background">#F3EEFF</color>
+</resources>

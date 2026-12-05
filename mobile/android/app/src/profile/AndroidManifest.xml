@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- INTERNET diperlukan saat development (profile mode). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>
