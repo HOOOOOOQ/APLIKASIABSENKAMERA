@@ -19,6 +19,7 @@ void main() {
   testWidgets('menampilkan form login dan menolak input kosong',
       (tester) async {
     final repository = FakeAuthRepository();
+    usePhoneViewport(tester);
 
     await tester.pumpWidget(appWith(repository));
 
@@ -36,6 +37,7 @@ void main() {
 
   testWidgets('menolak format email yang salah', (tester) async {
     final repository = FakeAuthRepository();
+    usePhoneViewport(tester);
 
     await tester.pumpWidget(appWith(repository));
 
@@ -54,6 +56,7 @@ void main() {
     final repository = FakeAuthRepository(
       failure: const AuthFailure('Email atau password salah'),
     );
+    usePhoneViewport(tester);
 
     await tester.pumpWidget(appWith(repository));
 
@@ -74,6 +77,7 @@ void main() {
 
   testWidgets('tidak menampilkan error saat login berhasil', (tester) async {
     final repository = FakeAuthRepository();
+    usePhoneViewport(tester);
 
     await tester.pumpWidget(appWith(repository));
 

@@ -33,10 +33,17 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final glass = GlassTheme.of(context);
 
+    // Tombol kembali memakai GoRouter bila tersedia, tetapi tetap bekerja
+    // dengan Navigator biasa (mis. di widget test atau preview).
+    final router = GoRouter.maybeOf(context);
+    final canPop = router?.canPop() ?? Navigator.of(context).canPop();
+
     final leadingWidget = leading ??
-        (showBackButton && context.canPop()
+        (showBackButton && canPop
             ? IconButton(
-                onPressed: context.pop,
+                onPressed: router != null
+                    ? context.pop
+                    : () => Navigator.of(context).maybePop(),
                 icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               )

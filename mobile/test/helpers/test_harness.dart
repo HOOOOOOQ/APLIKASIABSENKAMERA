@@ -75,6 +75,19 @@ Future<void> finishTestApp(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// Mengatur ukuran layar ponsel. Viewport default test (800x600) terlalu
+/// pendek untuk halaman formulir, sehingga tombol di bagian bawah tidak
+/// terkena hit test.
+void usePhoneViewport(
+  WidgetTester tester, {
+  Size size = const Size(412, 915),
+}) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 const testTokens = AuthTokens(
   accessToken: 'access-token',
   refreshToken: 'refresh-token',
