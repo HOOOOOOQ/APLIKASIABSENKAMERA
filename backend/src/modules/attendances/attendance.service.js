@@ -306,6 +306,7 @@ async function today(user) {
     timeZone: now.timeZone,
     phase,
     window,
+    maxGpsAccuracyMeters: env.ATTENDANCE_MAX_GPS_ACCURACY_M,
     geofence: {
       ...geofence,
       configured: geofenceConfigured,

@@ -194,6 +194,7 @@ test('absen masuk: sukses, duplikat ditolak, audit tercatat', { skip: !hasDb }, 
   assert.equal(before.body.data.canCheckIn, true);
   assert.equal(before.body.data.face.registered, true);
   assert.equal(before.body.data.geofence.configured, true);
+  assert.equal(before.body.data.maxGpsAccuracyMeters, 100);
 
   const res = await checkIn({ token: accessToken, deviceId, position: INSIDE, liveness: LIVENESS });
   assert.equal(res.status, 201);
@@ -214,6 +215,7 @@ test('absen masuk: sukses, duplikat ditolak, audit tercatat', { skip: !hasDb }, 
   });
   assert.equal(duplicate.status, 409);
   assert.equal(duplicate.body.error.code, 'ALREADY_CHECKED_IN');
+  assert.equal(duplicate.body.error.details.attendanceId, attendance.id);
 
   const after = await request(app)
     .get(`${API}/attendances/me/today`)

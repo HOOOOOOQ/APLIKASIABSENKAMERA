@@ -16,20 +16,20 @@ class AppError extends Error {
     return new AppError(400, message, code, details);
   }
 
-  static unauthorized(message = 'Tidak terautentikasi', code = 'UNAUTHORIZED') {
-    return new AppError(401, message, code);
+  static unauthorized(message = 'Tidak terautentikasi', code = 'UNAUTHORIZED', details = null) {
+    return new AppError(401, message, code, details);
   }
 
-  static forbidden(message = 'Akses ditolak', code = 'FORBIDDEN') {
-    return new AppError(403, message, code);
+  static forbidden(message = 'Akses ditolak', code = 'FORBIDDEN', details = null) {
+    return new AppError(403, message, code, details);
   }
 
-  static notFound(message = 'Data tidak ditemukan', code = 'NOT_FOUND') {
-    return new AppError(404, message, code);
+  static notFound(message = 'Data tidak ditemukan', code = 'NOT_FOUND', details = null) {
+    return new AppError(404, message, code, details);
   }
 
-  static conflict(message, code = 'CONFLICT') {
-    return new AppError(409, message, code);
+  static conflict(message, code = 'CONFLICT', details = null) {
+    return new AppError(409, message, code, details);
   }
 
   static tooManyRequests(message = 'Terlalu banyak permintaan', code = 'RATE_LIMITED') {
