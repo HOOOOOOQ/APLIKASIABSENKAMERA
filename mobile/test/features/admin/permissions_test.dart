@@ -31,17 +31,30 @@ void main() {
     });
 
     test('siswa & orang tua hanya boleh melihat data sendiri', () {
+      // Siswa juga boleh absen lewat kamera; orang tua tidak.
+      const ownData = <String>{
+        Permission.attendanceReadOwn,
+        Permission.leaveRequest,
+        Permission.schedulesRead,
+      };
+      expect(
+        RolePermissions.of(UserRole.siswa),
+        <String>{...ownData, Permission.attendanceCheckin},
+      );
+      expect(RolePermissions.of(UserRole.orangTua), ownData);
+
       for (final role in [UserRole.siswa, UserRole.orangTua]) {
+        expect(AdminAccess.canOpen(role), isFalse, reason: role.name);
+      }
+    });
+
+    test('selain orang tua, semua role boleh absen lewat kamera', () {
+      for (final role in UserRole.values) {
         expect(
-          RolePermissions.of(role),
-          <String>{
-            Permission.attendanceReadOwn,
-            Permission.leaveRequest,
-            Permission.schedulesRead,
-          },
+          RolePermissions.has(role, Permission.attendanceCheckin),
+          role != UserRole.orangTua,
           reason: role.name,
         );
-        expect(AdminAccess.canOpen(role), isFalse, reason: role.name);
       }
     });
 

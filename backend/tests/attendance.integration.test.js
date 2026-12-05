@@ -134,7 +134,15 @@ async function enrollFakeFace(user) {
   await User.updateOne({ _id: user._id }, { $set: { faceRegistered: true } });
 }
 
-function attendanceRequest(method, { token, deviceId, position, liveness, photo }) {
+function attendanceRequest(
+  method, {
+    token,
+    deviceId,
+    position,
+    liveness,
+    photo = PHOTO,
+  },
+) {
   let req = request(app).post(`${API}/attendances/${method}`);
   if (token) req = req.set('Authorization', `Bearer ${token}`);
   if (deviceId) req = req.set('X-Device-Id', deviceId);
