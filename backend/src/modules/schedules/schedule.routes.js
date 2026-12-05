@@ -189,10 +189,13 @@ router.patch(
       endTime: req.body.endTime ?? schedule.endTime,
       academicYear: req.body.academicYear ?? schedule.academicYear,
       semester: req.body.semester ?? schedule.semester,
+      isActive: req.body.isActive ?? schedule.isActive,
     };
     if (candidate.endTime <= candidate.startTime) {
       throw AppError.badRequest('Jam selesai harus setelah jam mulai', 'INVALID_TIME_RANGE');
     }
+    // Jadwal yang dinonaktifkan tidak perlu cek bentrok; mengaktifkan kembali
+    // jadwal lama tetap wajib dicek supaya tidak menimpa jadwal lain.
     if (candidate.isActive !== false) await assertNoOverlap(candidate, schedule._id);
 
     for (const field of Object.keys(req.body)) schedule[field] = req.body[field];

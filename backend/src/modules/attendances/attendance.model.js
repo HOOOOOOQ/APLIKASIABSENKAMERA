@@ -36,9 +36,11 @@ const attendanceSchema = new mongoose.Schema(
     status: { type: String, enum: ATTENDANCE_STATUSES, required: true },
     checkInAt: { type: Date, default: null },
     checkOutAt: { type: Date, default: null },
+    // Sesi absensi per mata pelajaran belum punya model (direncanakan di fase
+    // berikutnya). Selama modelnya belum ada, `ref` sengaja dikosongkan supaya
+    // `populate('sessionId')` tidak melempar MissingSchemaError.
     sessionId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'AttendanceSession',
       default: null,
     },
     method: { type: String, enum: ATTENDANCE_METHODS, default: 'manual' },

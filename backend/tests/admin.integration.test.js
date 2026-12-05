@@ -32,6 +32,7 @@ const { connectDatabase, disconnectDatabase } = require('../src/config/database'
 const { ROLES } = require('../src/constants/roles');
 const User = require('../src/modules/users/user.model');
 const Class = require('../src/modules/classes/class.model');
+const Schedule = require('../src/modules/schedules/schedule.model');
 const roleService = require('../src/modules/roles/role.service');
 const { signAccessToken } = require('../src/utils/jwt');
 const { buildWorkbook } = require('../src/utils/excel');
@@ -789,6 +790,43 @@ test(
       .send({ room: 'Lab Fisika' });
     assert.equal(patchedSchedule.status, 200);
     assert.equal(patchedSchedule.body.data.schedule.room, 'Lab Fisika');
+
+    // Menonaktifkan jadwal tidak boleh gagal karena bentrok dengan jadwal lain,
+    // tetapi mengaktifkannya kembali wajib dicek.
+    const ghost = await Schedule.create({
+      classId: kelasB._id,
+      subjectId,
+      teacherId: guru._id,
+      dayOfWeek: 1,
+      startTime: '07:30',
+      endTime: '08:30',
+    });
+
+    const deactivated = await request(app)
+      .patch(`${API}/schedules/${scheduleId}`)
+      .set('Authorization', auth(admin))
+      .send({ isActive: false });
+    assert.equal(deactivated.status, 200, JSON.stringify(deactivated.body));
+    assert.equal(deactivated.body.data.schedule.isActive, false);
+
+    const hidden = await request(app).get(`${API}/schedules`).set('Authorization', auth(guru));
+    assert.equal(hidden.body.data.schedules.length, 0);
+
+    const reactivated = await request(app)
+      .patch(`${API}/schedules/${scheduleId}`)
+      .set('Authorization', auth(admin))
+      .send({ isActive: true });
+    assert.equal(reactivated.status, 409);
+    assert.equal(reactivated.body.error.code, 'SCHEDULE_CONFLICT');
+
+    await ghost.deleteOne();
+
+    const reactivatedOk = await request(app)
+      .patch(`${API}/schedules/${scheduleId}`)
+      .set('Authorization', auth(admin))
+      .send({ isActive: true });
+    assert.equal(reactivatedOk.status, 200, JSON.stringify(reactivatedOk.body));
+    assert.equal(reactivatedOk.body.data.schedule.isActive, true);
 
     const removedSchedule = await request(app)
       .delete(`${API}/schedules/${scheduleId}`)
