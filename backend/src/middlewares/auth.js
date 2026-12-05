@@ -25,6 +25,11 @@ async function requireAuth(req, res, next) {
       return next(AppError.unauthorized(message, 'INVALID_TOKEN'));
     }
 
+    // Token dengan purpose khusus (mis. reset password) bukan access token.
+    if (payload.purpose) {
+      return next(AppError.unauthorized('Token tidak valid', 'INVALID_TOKEN'));
+    }
+
     const user = await User.findById(payload.sub);
     if (!user) {
       return next(AppError.unauthorized('Pengguna tidak ditemukan', 'USER_NOT_FOUND'));

@@ -247,7 +247,7 @@ async function logoutAll({ userId }) {
 }
 
 async function requestPasswordOtp({ email }) {
-  const user = await User.findOne({ email }).select('+resetOtp.codeHash');
+  const user = await User.findOne({ email }).select('+resetOtp');
   // Respons selalu sama supaya email terdaftar tidak bisa ditebak.
   if (!user) return { debugOtp: null };
 
@@ -274,7 +274,7 @@ async function requestPasswordOtp({ email }) {
 }
 
 async function verifyPasswordOtp({ email, otp }) {
-  const user = await User.findOne({ email }).select('+resetOtp.codeHash');
+  const user = await User.findOne({ email }).select('+resetOtp');
   if (!user || !user.resetOtp?.codeHash || !user.resetOtp?.expiresAt) {
     throw AppError.badRequest('Kode OTP tidak valid atau sudah kedaluwarsa', 'OTP_INVALID');
   }

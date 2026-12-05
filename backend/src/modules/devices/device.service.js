@@ -2,6 +2,7 @@
 
 const Device = require('./device.model');
 const AppError = require('../../utils/AppError');
+const { refreshTokenExpiryDate } = require('../../utils/jwt');
 const { parseDeviceName, detectPlatform } = require('../../utils/userAgent');
 
 /** Membuat sesi perangkat baru dan mengembalikan refresh token hash. */
@@ -16,6 +17,7 @@ async function createSession({ userId, sessionId, refreshTokenHash, meta }) {
     ipAddress: meta?.ip || null,
     userAgent: userAgent || null,
     lastActiveAt: new Date(),
+    expiresAt: refreshTokenExpiryDate(),
   });
 }
 

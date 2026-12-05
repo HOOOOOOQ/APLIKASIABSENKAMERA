@@ -37,6 +37,8 @@ async function submitOnboarding(user, payload) {
   user.rejectionReason = null;
   await user.save();
 
+  // Muat data kelas agar respons menyertakan nama kelas.
+  await user.populate('classId');
   return user;
 }
 

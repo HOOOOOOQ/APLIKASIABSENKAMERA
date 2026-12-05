@@ -11,6 +11,11 @@ on:
         type: boolean
         default: false
 
+# checks: write dipakai untuk menyimpan output lengkap analyze/test ke tab Checks.
+permissions:
+  contents: read
+  checks: write
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -24,7 +29,7 @@ jobs:
         working-directory: mobile
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Flutter (stable)
         uses: subosito/flutter-action@v2
@@ -36,10 +41,12 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        id: analyze
+        run: flutter analyze 2>&1 | tee analyze.log
 
       - name: Test
-        run: flutter test --coverage
+        id: test
+        run: flutter test --coverage 2>&1 | tee test.log
 
       - name: Build APK debug (opsional)
         if: github.event_name == 'workflow_dispatch' && inputs.build_apk
@@ -52,6 +59,53 @@ jobs:
           name: smartabsen-debug-apk
           path: mobile/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
+
+      # Menyimpan output ke ringkasan job & tab Checks supaya mudah dibaca
+      # tanpa harus mengunduh log.
+      - name: Ringkasan kegagalan
+        if: failure()
+        run: |
+          {
+            echo "## flutter analyze"
+            echo '```text'
+            tail -n 300 analyze.log 2>/dev/null || echo '(tidak ada output)'
+            echo '```'
+            echo "## flutter test"
+            echo '```text'
+            tail -n 300 test.log 2>/dev/null || echo '(tidak ada output)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Simpan output ke Checks
+        if: failure()
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const root = process.env.GITHUB_WORKSPACE;
+            const read = (file) => {
+              try {
+                return fs.readFileSync(path.join(root, 'mobile', file), 'utf8').slice(-60000);
+              } catch (error) {
+                return '(tidak ada output)';
+              }
+            };
+            const text = `## flutter analyze\n\n\`\`\`text\n${read('analyze.log')}\n\`\`\`\n\n` +
+                         `## flutter test\n\n\`\`\`text\n${read('test.log')}\n\`\`\``;
+            await github.rest.checks.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: 'flutter analyze & test (output)',
+              head_sha: context.sha,
+              status: 'completed',
+              conclusion: 'failure',
+              output: {
+                title: 'Output lengkap analyze & test',
+                summary: 'Lihat kolom "text" untuk output lengkap.',
+                text,
+              },
+            });
 
   backend:
     name: Backend test
@@ -73,10 +127,10 @@ jobs:
       MONGODB_URI: mongodb://127.0.0.1:27017/smartabsen_test
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -89,4 +143,40 @@ jobs:
         run: npm run check
 
       - name: Test (unit + integrasi)
-        run: npm test
+        id: test
+        run: npm test 2>&1 | tee test.log
+
+      - name: Ringkasan kegagalan
+        if: failure()
+        run: |
+          {
+            echo "## npm test"
+            echo '```text'
+            tail -n 300 test.log 2>/dev/null || echo '(tidak ada output)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Simpan output ke Checks
+        if: failure()
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            let log = '(tidak ada output)';
+            try {
+              log = fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE, 'backend', 'test.log'), 'utf8').slice(-60000);
+            } catch (error) {}
+            await github.rest.checks.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: 'backend test (output)',
+              head_sha: context.sha,
+              status: 'completed',
+              conclusion: 'failure',
+              output: {
+                title: 'Output lengkap npm test',
+                summary: 'Lihat kolom "text" untuk output lengkap.',
+                text: `\`\`\`text\n${log}\n\`\`\``,
+              },
+            });
