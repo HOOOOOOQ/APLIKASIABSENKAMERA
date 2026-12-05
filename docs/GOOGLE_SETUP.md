@@ -124,6 +124,37 @@ berarti `mobile/android/upload-keystore.jks`.
 Tanpa `key.properties`, build release otomatis memakai debug key
 (lihat `signingConfig` di `mobile/android/app/build.gradle.kts`).
 
+### 2.1 Keystore untuk CI (GitHub Actions)
+
+CI membangun APK debug dan release pada setiap push. Supaya APK release
+ditandatangani dengan keystore di atas, tambahkan **GitHub Secrets** berikut
+pada repositori (Settings → Secrets and variables → Actions):
+
+| Secret | Isi |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Isi `upload-keystore.jks` di-encode base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | Password keystore |
+| `ANDROID_KEY_ALIAS` | Alias kunci (`upload`) |
+| `ANDROID_KEY_PASSWORD` | Password kunci |
+
+Linux/macOS:
+
+```bash
+base64 -w0 upload-keystore.jks            # Linux: salin output-nya
+base64 -i upload-keystore.jks | pbcopy    # macOS
+```
+
+Windows (PowerShell):
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload-keystore.jks")) | Set-Clipboard
+```
+
+Workflow men-decode keystore ke `android/app/upload-keystore.jks`, menulis
+`android/key.properties`, lalu menghapusnya lagi setelah build. Secret tidak
+pernah dicetak ke log. Bila `ANDROID_KEYSTORE_BASE64` belum diisi, build
+release tetap berjalan dengan debug key dan ringkasan job menandainya.
+
 ---
 
 ## 3. Mengambil SHA-1 dan SHA-256

@@ -54,11 +54,20 @@ android {
             // supaya `flutter run --release` tetap bisa dicoba.
             signingConfig =
                 if (hasReleaseKeystore) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // R8 dimatikan: aturan ProGuard per plugin (ML Kit, kamera, dsb.)
+            // belum diuji di perangkat. Aktifkan kembali setelah ada uji regresi.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+}
+
+dependencies {
+    // Tema LaunchTheme/NormalTheme memakai Theme.AppCompat (syarat BiometricPrompt
+    // dari local_auth). Disediakan eksplisit supaya tidak bergantung pada
+    // dependensi transitif plugin.
+    implementation("androidx.appcompat:appcompat:1.7.1")
 }
 
 kotlin {

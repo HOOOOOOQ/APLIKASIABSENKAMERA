@@ -5,11 +5,6 @@ on:
     branches: ['**']
   pull_request:
   workflow_dispatch:
-    inputs:
-      build_apk:
-        description: 'Bangun APK debug (verifikasi konfigurasi Android)'
-        type: boolean
-        default: false
 
 # checks: write dipakai untuk menyimpan output lengkap analyze/test ke tab Checks.
 permissions:
@@ -54,22 +49,112 @@ jobs:
           set -o pipefail
           flutter test --coverage 2>&1 | tee test.log
 
-      - name: Build APK debug (opsional)
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+      - name: Build APK debug
         run: flutter build apk --debug
 
-      - name: Upload APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+      # Release ditandatangani dengan keystore dari GitHub Secrets. Bila secret
+      # belum diisi, build tetap jalan dengan debug key (lihat ringkasan).
+      - name: Siapkan signing release
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Signing release::Secret ANDROID_KEYSTORE_BASE64 belum diisi; APK release ditandatangani dengan debug key."
+            exit 0
+          fi
+          for name in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name wajib diisi bersama ANDROID_KEYSTORE_BASE64."
+              exit 1
+            fi
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          {
+            echo "storeFile=upload-keystore.jks"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK release
+        run: flutter build apk --release
+
+      - name: Verifikasi tanda tangan APK
+        shell: bash
+        run: |
+          set -e
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$apksigner" ]; then
+            echo "::warning::apksigner tidak ditemukan; verifikasi tanda tangan dilewati."
+            exit 0
+          fi
+          for apk in build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/app-release.apk; do
+            echo "== $(basename "$apk")"
+            "$apksigner" verify --print-certs "$apk" > /tmp/apksigner.txt
+            grep -E "^(Signer #1 certificate DN|Signer #1 certificate SHA-256)" /tmp/apksigner.txt
+          done
+
+      - name: Ringkasan APK
+        if: success()
+        shell: bash
+        env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          {
+            echo "### APK"
+            for apk in build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/app-release.apk; do
+              if [ -f "$apk" ]; then
+                echo "- \`$(basename "$apk")\`: $(du -h "$apk" | cut -f1)"
+              fi
+            done
+            if [ "$SIGNED" = "true" ]; then
+              echo "- Release ditandatangani dengan keystore dari GitHub Secrets."
+            else
+              echo "- Release ditandatangani dengan **debug key** (secret signing belum diisi)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK debug
         uses: actions/upload-artifact@v4
         with:
           name: smartabsen-debug-apk
-          path: mobile/build/app/outputs/flutter-apk/*.apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
+
+      - name: Upload APK release
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartabsen-release-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      # Keystore & key.properties hanya ada di runner; hapus supaya tidak ikut
+      # terbawa step berikutnya.
+      - name: Bersihkan keystore
+        if: always()
+        shell: bash
+        run: rm -f android/app/upload-keystore.jks android/key.properties
+
+      - name: Ringkasan kegagalan APK
+        if: failure() && steps.signing.outcome == 'success'
+        run: |
+          {
+            echo "## Build APK gagal"
+            echo "Analyze dan test sudah lulus; kegagalan terjadi pada langkah build/verifikasi APK."
+            echo "Lihat log langkah \`Build APK debug\`, \`Siapkan signing release\`, \`Build APK release\`, atau \`Verifikasi tanda tangan APK\`."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Menyimpan ringkasan kegagalan ke ringkasan job & tab Checks supaya
       # mudah dibaca tanpa harus mengunduh log.
       - name: Ringkasan kegagalan
-        if: failure()
+        if: failure() && (steps.analyze.outcome == 'failure' || steps.test.outcome == 'failure')
         uses: actions/github-script@v8
         with:
           script: |

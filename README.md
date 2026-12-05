@@ -263,8 +263,8 @@ flutter build apk --release --split-per-abi \
 
 Hasil di `mobile/build/app/outputs/flutter-apk/`.
 Konfigurasi signing release dibaca dari `mobile/android/key.properties`
-(lihat [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md)). Workflow GitHub Actions
-untuk build APK otomatis akan ditambahkan pada Fase 6.
+(lihat [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md)). CI juga membangun APK
+debug dan release pada setiap push (lihat bagian **CI**).
 
 ---
 
@@ -366,14 +366,28 @@ Tema terang/gelap dan bahasa (Indonesia/Inggris) diatur dari **Pengaturan**.
 
 `.github/workflows/ci.yml` berjalan pada setiap push dan pull request:
 
-- **mobile**: `flutter pub get` → `flutter analyze` → `flutter test --coverage`.
+- **mobile**: `flutter pub get` → `flutter analyze` → `flutter test --coverage`
+  → build APK debug → build APK release → verifikasi tanda tangan → unggah
+  artifact `smartabsen-debug-apk` dan `smartabsen-release-apk`.
 - **backend**: `npm ci` → syntax check → `npm test` (unit + integrasi dengan MongoDB).
 
-Jika analyze atau test gagal, output lengkapnya disimpan ke tab **Checks**
-pada commit terkait, sehingga bisa dibaca tanpa mengunduh log.
+Jika analyze atau test gagal, ringkasan tiap test yang gagal disimpan ke tab
+**Checks** pada commit terkait, sehingga bisa dibaca tanpa mengunduh log.
 
-Workflow `workflow_dispatch` menyediakan opsi membangun APK debug untuk
-memverifikasi konfigurasi Android.
+### Signing APK release di CI
+
+APK release ditandatangani dengan keystore dari GitHub Secrets berikut:
+
+| Secret | Isi |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Isi file `.jks` di-encode base64 (`base64 -w0 upload-keystore.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Password keystore |
+| `ANDROID_KEY_ALIAS` | Alias kunci |
+| `ANDROID_KEY_PASSWORD` | Password kunci |
+
+Bila `ANDROID_KEYSTORE_BASE64` belum diisi, build release tetap berjalan tetapi
+ditandatangani dengan **debug key**; ringkasan job akan menandainya. Cara
+membuat keystore ada di [docs/GOOGLE_SETUP.md](docs/GOOGLE_SETUP.md).
 
 ---
 
@@ -385,7 +399,9 @@ memverifikasi konfigurasi Android.
 - Password di-hash dengan bcrypt (12 round); refresh token disimpan sebagai
   hash SHA-256; OTP disimpan sebagai hash dengan batas percobaan.
 - Rate limiting (umum, autentikasi, OTP), `helmet`, CORS ketat, validasi Zod.
-- Build release: `minifyEnabled` + `shrinkResources` + aturan ProGuard.
+- Build release memakai keystore dari secret CI; R8 (`minifyEnabled` /
+  `shrinkResources`) sengaja dimatikan sampai aturan ProGuard per plugin diuji
+  di perangkat. Aturannya sudah tersedia di `mobile/android/app/proguard-rules.pro`.
 
 ---
 
