@@ -3,8 +3,8 @@
 const express = require('express');
 const { z } = require('zod');
 
-const Setting = require('./setting.model');
 const audit = require('../audit/audit.service');
+const { getOrCreate } = require('./setting.service');
 const AppError = require('../../utils/AppError');
 const asyncHandler = require('../../utils/asyncHandler');
 const { sendSuccess } = require('../../utils/response');
@@ -19,36 +19,51 @@ const timeString = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Format jam harus HH:mm');
 
-const updateSettingSchema = z.object({
-  schoolName: z.string().trim().min(3).max(120).optional(),
-  npsn: z.string().trim().max(20).nullable().optional(),
-  address: z.string().trim().max(300).nullable().optional(),
-  academicYear: z.string().trim().max(20).optional(),
-  semester: z.enum(['ganjil', 'genap']).optional(),
-  geofence: z
-    .object({
-      latitude: z.coerce.number().min(-90).max(90),
-      longitude: z.coerce.number().min(-180).max(180),
-      radiusMeters: z.coerce.number().min(10).max(5000),
-    })
-    .optional(),
-  attendance: z
-    .object({
-      checkInStart: timeString,
-      checkInEnd: timeString,
-      lateAfter: timeString,
-      checkOutStart: timeString,
-      checkOutEnd: timeString,
-    })
-    .optional(),
-});
+const toMinutes = (time) => {
+  const [hour, minute] = time.split(':').map(Number);
+  return hour * 60 + minute;
+};
 
-/** Ambil pengaturan (dibuat default bila belum ada). */
-async function getOrCreate() {
-  let settings = await Setting.findOne({ key: 'school' });
-  if (!settings) settings = await Setting.create({ key: 'school' });
-  return settings;
-}
+const updateSettingSchema = z
+  .object({
+    schoolName: z.string().trim().min(3).max(120).optional(),
+    npsn: z.string().trim().max(20).nullable().optional(),
+    address: z.string().trim().max(300).nullable().optional(),
+    academicYear: z.string().trim().max(20).optional(),
+    semester: z.enum(['ganjil', 'genap']).optional(),
+    geofence: z
+      .object({
+        latitude: z.coerce.number().min(-90).max(90),
+        longitude: z.coerce.number().min(-180).max(180),
+        radiusMeters: z.coerce.number().min(10).max(5000),
+      })
+      .optional(),
+    attendance: z
+      .object({
+        checkInStart: timeString,
+        checkInEnd: timeString,
+        lateAfter: timeString,
+        checkOutStart: timeString,
+        checkOutEnd: timeString,
+      })
+      .optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.attendance) return;
+    const { checkInStart, checkInEnd, lateAfter, checkOutStart, checkOutEnd } = value.attendance;
+    const issue = (field, message) =>
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['attendance', field], message });
+
+    if (toMinutes(checkInStart) >= toMinutes(checkInEnd)) {
+      issue('checkInEnd', 'Jam tutup absen masuk harus setelah jam buka');
+    }
+    if (toMinutes(lateAfter) < toMinutes(checkInStart) || toMinutes(lateAfter) > toMinutes(checkInEnd)) {
+      issue('lateAfter', 'Batas terlambat harus berada di antara jam buka dan jam tutup absen masuk');
+    }
+    if (toMinutes(checkOutStart) >= toMinutes(checkOutEnd)) {
+      issue('checkOutEnd', 'Jam tutup absen pulang harus setelah jam buka');
+    }
+  });
 
 router.get(
   '/',

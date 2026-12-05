@@ -175,6 +175,12 @@ Variabel opsional:
 | `OTP_DEBUG=true` | Menyertakan OTP pada respons `/auth/forgot-password` (khusus development). |
 | `CORS_ORIGINS` | Daftar origin browser yang diizinkan (pisahkan koma). Kosong = hanya aplikasi mobile. |
 | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` | Akun super admin awal. |
+| `SCHOOL_TIMEZONE` | Zona waktu sekolah untuk tanggal & jam absen (bawaan `Asia/Jakarta`). |
+| `FACE_MATCH_MAX_DISTANCE` | Batas jarak descriptor wajah saat absen (bawaan `0.4`; makin kecil makin ketat). |
+| `ATTENDANCE_REQUIRE_GEOFENCE` | `true` = absen ditolak bila di luar radius geofence atau geofence belum diatur. |
+| `ATTENDANCE_ENFORCE_TIME_WINDOW` | `true` = absen hanya diterima pada jam yang diatur admin. |
+| `ATTENDANCE_MAX_GPS_ACCURACY_M` | Akurasi GPS maksimum (meter) agar absen diterima (bawaan `100`). |
+| `ATTENDANCE_RATE_LIMIT_MAX` | Batas percobaan absen/pendaftaran wajah per akun per 5 menit (bawaan `12`). |
 
 ### 3. Seed data
 
@@ -348,6 +354,45 @@ Akun yang belum aktif ditolak dengan `403 ACCOUNT_NOT_ACTIVE`.
 Aksi penting dicatat ke audit log: perubahan status/data/penghapusan akun,
 impor akun, ekspor laporan, perubahan role, pengaturan sekolah, jadwal, kelas,
 mata pelajaran, serta absensi manual.
+
+### Fase 3 — absen kamera (wajah + liveness + geofence)
+
+Pencocokan wajah dilakukan di server dengan model
+[`@vladmandic/face-api`](https://github.com/vladmandic/face-api) (backend WASM,
+tanpa library native). Foto dikirim sebagai JPEG ke memori, dihitung menjadi
+descriptor 128 angka, lalu dibuang — **foto tidak pernah disimpan**.
+
+| Metode | Endpoint | Akses | Keterangan |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/attendances/me/today` | Bearer | Ringkasan hari ini: jam absen, fase, geofence, status wajah, catatan absen, `canCheckIn` / `canCheckOut` |
+| `GET` | `/api/v1/attendances/me/history` | Bearer | Riwayat absensi sendiri (`from`, `to`, `limit` ≤ 100) |
+| `POST` | `/api/v1/attendances/check-in` | `attendance.checkin` | Absen masuk (multipart `photo` JPEG, `latitude`, `longitude`, `accuracy`, `liveness`; header `X-Device-Id`) |
+| `POST` | `/api/v1/attendances/check-out` | `attendance.checkin` | Absen pulang (format sama dengan check-in) |
+| `GET` | `/api/v1/faces/status` | Bearer | Status pendaftaran wajah sendiri |
+| `POST` | `/api/v1/faces/enroll` | `attendance.checkin` | Daftarkan/ganti wajah sendiri (multipart `photos`: 3–5 JPEG, satu wajah per foto) |
+| `DELETE` | `/api/v1/faces/me` | Bearer | Hapus wajah sendiri (wajib daftar ulang sebelum absen) |
+| `DELETE` | `/api/v1/faces/:userId` | `users.update` | Admin menghapus wajah pengguna |
+
+Aturan:
+
+- **1 akun = 1 perangkat**: login baru mencabut sesi lain (kecuali `super_admin`).
+  Absen hanya diterima bila header `X-Device-Id` sama dengan perangkat sesi
+  login (`403 DEVICE_MISMATCH`).
+- **Geofence**: jarak ke titik sekolah dihitung dengan rumus haversine dan
+  disimpan pada catatan absensi (`403 OUTSIDE_GEOFENCE`).
+- **Liveness**: aplikasi menjalankan tantangan kedip / toleh / senyum; server
+  memeriksa bahwa minimal 2 jenis tantangan berbeda dilaporkan selesai.
+- **Jam absen**: status `terlambat` diberikan bila melewati `lateAfter`.
+- **Rate limit**: percobaan absen dan pendaftaran wajah dibatasi per akun.
+
+Kode error: `FACE_NOT_REGISTERED`, `FACE_MISMATCH`, `FACE_NOT_DETECTED`,
+`MULTIPLE_FACES`, `INVALID_IMAGE`, `IMAGE_TOO_LARGE`, `TOO_FEW_SAMPLES`,
+`TOO_MANY_SAMPLES`, `ENROLLMENT_INCONSISTENT`, `PHOTO_REQUIRED`,
+`LIVENESS_REQUIRED`, `LIVENESS_FAILED`, `INVALID_COORDINATE`,
+`GPS_ACCURACY_LOW`, `GEOFENCE_NOT_CONFIGURED`, `OUTSIDE_GEOFENCE`,
+`CHECK_IN_WINDOW_CLOSED`, `CHECK_OUT_WINDOW_CLOSED`, `ALREADY_CHECKED_IN`,
+`NOT_CHECKED_IN`, `ALREADY_CHECKED_OUT`, `CHECK_OUT_NOT_ALLOWED`,
+`DEVICE_ID_REQUIRED`, `SESSION_REVOKED`, `DEVICE_MISMATCH`.
 
 ---
 

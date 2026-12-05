@@ -14,6 +14,7 @@ async function createSession({ userId, sessionId, refreshTokenHash, meta }) {
     refreshTokenHash,
     deviceName: parseDeviceName(userAgent),
     platform: detectPlatform(userAgent),
+    deviceId: meta?.deviceId || null,
     ipAddress: meta?.ip || null,
     userAgent: userAgent || null,
     lastActiveAt: new Date(),

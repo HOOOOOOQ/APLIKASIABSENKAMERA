@@ -31,6 +31,8 @@ class Permission {
   static const String attendanceReadClass = 'attendance.read.class';
   static const String attendanceReadAll = 'attendance.read.all';
   static const String attendanceManage = 'attendance.manage';
+  // Absen masuk/pulang lewat kamera (wajah + liveness + geofence).
+  static const String attendanceCheckin = 'attendance.checkin';
 
   // Izin / sakit
   static const String leaveRequest = 'leave.request';
@@ -65,6 +67,7 @@ class Permission {
     attendanceReadClass,
     attendanceReadAll,
     attendanceManage,
+    attendanceCheckin,
     leaveRequest,
     leaveApprove,
     reportsClass,
@@ -92,6 +95,7 @@ class RolePermissions {
       Permission.subjectsRead,
       Permission.schedulesRead,
       Permission.attendanceReadAll,
+      Permission.attendanceCheckin,
       Permission.leaveApprove,
       Permission.reportsAll,
       Permission.reportsExport,
@@ -109,6 +113,7 @@ class RolePermissions {
       Permission.schedulesRead,
       Permission.schedulesManage,
       Permission.attendanceReadAll,
+      Permission.attendanceCheckin,
       Permission.reportsAll,
       Permission.reportsExport,
       Permission.settingsRead,
@@ -120,6 +125,7 @@ class RolePermissions {
       Permission.subjectsRead,
       Permission.schedulesRead,
       Permission.attendanceReadAll,
+      Permission.attendanceCheckin,
       Permission.leaveApprove,
       Permission.reportsAll,
       Permission.reportsExport,
@@ -133,6 +139,7 @@ class RolePermissions {
       Permission.subjectsRead,
       Permission.schedulesRead,
       Permission.attendanceReadClass,
+      Permission.attendanceCheckin,
       Permission.leaveApprove,
       Permission.reportsClass,
       Permission.reportsExport,
@@ -144,6 +151,7 @@ class RolePermissions {
       Permission.schedulesRead,
       Permission.attendanceReadClass,
       Permission.attendanceManage,
+      Permission.attendanceCheckin,
       Permission.reportsClass,
     },
     UserRole.guruBk: <String>{
@@ -151,6 +159,7 @@ class RolePermissions {
       Permission.classesRead,
       Permission.schedulesRead,
       Permission.attendanceReadAll,
+      Permission.attendanceCheckin,
       Permission.leaveApprove,
       Permission.reportsClass,
       Permission.reportsExport,
@@ -169,6 +178,7 @@ class RolePermissions {
       Permission.schedulesRead,
       Permission.attendanceReadAll,
       Permission.attendanceManage,
+      Permission.attendanceCheckin,
       Permission.reportsAll,
       Permission.reportsExport,
       Permission.settingsRead,
@@ -179,11 +189,13 @@ class RolePermissions {
       Permission.subjectsRead,
       Permission.schedulesRead,
       Permission.attendanceReadClass,
+      Permission.attendanceCheckin,
     },
     // Siswa & orang tua hanya boleh melihat jadwal kelasnya/anaknya (dibatasi
     // oleh server), bukan data sekolah.
     UserRole.siswa: <String>{
       Permission.attendanceReadOwn,
+      Permission.attendanceCheckin,
       Permission.leaveRequest,
       Permission.schedulesRead,
     },

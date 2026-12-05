@@ -49,7 +49,7 @@ function errorHandler(err, req, res, next) {
     code = 'UPLOAD_ERROR';
     message =
       err.code === 'LIMIT_FILE_SIZE'
-        ? 'Ukuran file melebihi batas 2 MB'
+        ? 'Ukuran file melebihi batas yang ditentukan'
         : `Upload gagal: ${err.message}`;
   }
 

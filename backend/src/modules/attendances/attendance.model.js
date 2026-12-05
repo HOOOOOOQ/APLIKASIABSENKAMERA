@@ -48,6 +48,11 @@ const attendanceSchema = new mongoose.Schema(
     latitude: { type: Number, default: null },
     longitude: { type: Number, default: null },
     deviceId: { type: String, default: null },
+    // Bukti absensi lewat kamera (Fase 3).
+    distanceMeters: { type: Number, default: null }, // jarak ke titik geofence sekolah
+    locationAccuracy: { type: Number, default: null }, // akurasi GPS dalam meter
+    faceDistance: { type: Number, default: null }, // jarak descriptor wajah (makin kecil makin mirip)
+    livenessChallenges: { type: [String], default: [] },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true },
@@ -86,6 +91,10 @@ attendanceSchema.methods.toPublicJSON = function toPublicJSON() {
     sessionId: this.sessionId ? this.sessionId.toString() : null,
     method: this.method,
     note: this.note,
+    latitude: this.latitude,
+    longitude: this.longitude,
+    distanceMeters: this.distanceMeters,
+    locationAccuracy: this.locationAccuracy,
     createdAt: this.createdAt,
   };
 };

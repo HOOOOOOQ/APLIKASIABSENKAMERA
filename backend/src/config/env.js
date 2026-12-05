@@ -26,6 +26,17 @@ const envSchema = z
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(200),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
 
+    // Absensi wajah (Fase 3)
+    SCHOOL_TIMEZONE: z.string().min(1).default('Asia/Jakarta'),
+    // Jarak Euclidean maksimum antara descriptor wajah saat absen dan descriptor
+    // yang terdaftar. Makin kecil makin ketat (0.4 ≈ toleransi ketat).
+    FACE_MATCH_MAX_DISTANCE: z.coerce.number().min(0.1).max(1).default(0.4),
+    ATTENDANCE_REQUIRE_GEOFENCE: z.enum(['true', 'false']).default('true'),
+    ATTENDANCE_ENFORCE_TIME_WINDOW: z.enum(['true', 'false']).default('true'),
+    ATTENDANCE_MAX_GPS_ACCURACY_M: z.coerce.number().positive().default(100),
+    ATTENDANCE_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(5 * 60 * 1000),
+    ATTENDANCE_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(12),
+
     SMTP_HOST: z.string().default(''),
     SMTP_PORT: z.coerce.number().int().positive().default(587),
     SMTP_SECURE: z.enum(['true', 'false']).default('false'),

@@ -5,11 +5,12 @@ const deviceService = require('../devices/device.service');
 const asyncHandler = require('../../utils/asyncHandler');
 const { sendSuccess } = require('../../utils/response');
 
-/** Metadata perangkat dari request (User-Agent + IP). */
+/** Metadata perangkat dari request (User-Agent + IP + device ID aplikasi). */
 function requestMeta(req) {
   return {
     userAgent: req.get('user-agent') || '',
     ip: req.ip,
+    deviceId: req.get('x-device-id') || null,
   };
 }
 

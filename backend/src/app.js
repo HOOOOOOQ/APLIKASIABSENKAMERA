@@ -17,6 +17,7 @@ const classRoutes = require('./modules/classes/class.routes');
 const subjectRoutes = require('./modules/subjects/subject.routes');
 const scheduleRoutes = require('./modules/schedules/schedule.routes');
 const attendanceRoutes = require('./modules/attendances/attendance.routes');
+const faceRoutes = require('./modules/faces/face.routes');
 const reportRoutes = require('./modules/reports/report.routes');
 const roleRoutes = require('./modules/roles/role.routes');
 const auditRoutes = require('./modules/audit/audit.routes');
@@ -74,6 +75,7 @@ function createApp() {
   app.use('/api/v1/subjects', subjectRoutes);
   app.use('/api/v1/schedules', scheduleRoutes);
   app.use('/api/v1/attendances', attendanceRoutes);
+  app.use('/api/v1/faces', faceRoutes);
   app.use('/api/v1/reports', reportRoutes);
   app.use('/api/v1/roles', roleRoutes);
   app.use('/api/v1/audit-logs', auditRoutes);

@@ -1,21 +1,36 @@
 'use strict';
 
 const express = require('express');
+const multer = require('multer');
 const { z } = require('zod');
 
 const Attendance = require('./attendance.model');
 const User = require('../users/user.model');
 const audit = require('../audit/audit.service');
+const attendanceService = require('./attendance.service');
+const deviceService = require('../devices/device.service');
+const faceService = require('../faces/face.service');
 const AppError = require('../../utils/AppError');
 const asyncHandler = require('../../utils/asyncHandler');
 const { sendSuccess } = require('../../utils/response');
 const { requireAuth } = require('../../middlewares/auth');
 const { requirePermissions } = require('../../middlewares/rbac');
 const { validate } = require('../../middlewares/validate');
+const { attendanceLimiter } = require('../../middlewares/rateLimit');
 const { attendanceScopeFilter, visibleClassIds } = require('../../utils/scope');
 const { PERMISSIONS: P, SCHOOL_WIDE_ROLES } = require('../../constants/permissions');
 
 const router = express.Router();
+
+/** Upload foto wajah (JPEG) ke memori — foto tidak pernah disimpan ke disk. */
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: faceService.MAX_IMAGE_BYTES, files: 1 },
+  fileFilter: (req, file, callback) => {
+    if (file.mimetype === 'image/jpeg') return callback(null, true);
+    return callback(AppError.badRequest('Format foto harus JPEG', 'INVALID_IMAGE'));
+  },
+});
 
 const { ATTENDANCE_STATUSES } = Attendance;
 
@@ -95,6 +110,125 @@ router.get(
       total,
       totalPages: Math.max(1, Math.ceil(total / limit)),
     });
+  }),
+);
+
+// ====================================================================== Absen kamera
+const historyQuerySchema = z.object({
+  from: dateString.optional(),
+  to: dateString.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});
+
+/** Liveness dikirim sebagai string JSON di dalam multipart. */
+function parseLiveness(value) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw AppError.badRequest('Data liveness wajib dikirim', 'LIVENESS_REQUIRED');
+  }
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    throw AppError.badRequest('Format data liveness tidak valid', 'LIVENESS_REQUIRED');
+  }
+}
+
+/** Ringkasan absensi hari ini (status, jam buka/tutup, geofence, wajah). */
+router.get(
+  '/me/today',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const data = await attendanceService.today(req.user);
+    return sendSuccess(res, data);
+  }),
+);
+
+/** Riwayat absensi milik sendiri. */
+router.get(
+  '/me/history',
+  requireAuth,
+  validate(historyQuerySchema, 'query'),
+  asyncHandler(async (req, res) => {
+    const items = await attendanceService.history(req.user._id, req.query);
+    return sendSuccess(res, { items });
+  }),
+);
+
+/** Absen masuk lewat kamera: wajah + liveness + geofence. */
+router.post(
+  '/check-in',
+  requireAuth,
+  requirePermissions(P.ATTENDANCE_CHECKIN),
+  attendanceLimiter,
+  photoUpload.single('photo'),
+  asyncHandler(async (req, res) => {
+    if (!req.file) throw AppError.badRequest('Foto wajah wajib diunggah', 'PHOTO_REQUIRED');
+
+    const session = await deviceService.findActiveSession(req.sessionId, req.user._id);
+    const result = await attendanceService.checkIn({
+      user: req.user,
+      session,
+      deviceId: req.get('x-device-id'),
+      photo: req.file.buffer,
+      position: attendanceService.normalizePosition(req.body),
+      liveness: parseLiveness(req.body.liveness),
+    });
+    await result.attendance.populate(['userId', 'classId']);
+
+    await audit.record({
+      actor: req.user,
+      req,
+      action: 'attendance.checkin',
+      targetType: 'attendance',
+      targetId: result.attendance._id,
+      targetLabel: `${req.user.name} • ${result.now.date}`,
+      metadata: {
+        status: result.attendance.status,
+        method: 'face',
+        distanceMeters: result.attendance.distanceMeters,
+        faceDistance: result.attendance.faceDistance,
+        liveness: result.attendance.livenessChallenges,
+      },
+    });
+    return sendSuccess(res, { attendance: result.attendance.toPublicJSON() }, 201);
+  }),
+);
+
+/** Absen pulang lewat kamera: wajib sudah absen masuk hari ini. */
+router.post(
+  '/check-out',
+  requireAuth,
+  requirePermissions(P.ATTENDANCE_CHECKIN),
+  attendanceLimiter,
+  photoUpload.single('photo'),
+  asyncHandler(async (req, res) => {
+    if (!req.file) throw AppError.badRequest('Foto wajah wajib diunggah', 'PHOTO_REQUIRED');
+
+    const session = await deviceService.findActiveSession(req.sessionId, req.user._id);
+    const result = await attendanceService.checkOut({
+      user: req.user,
+      session,
+      deviceId: req.get('x-device-id'),
+      photo: req.file.buffer,
+      position: attendanceService.normalizePosition(req.body),
+      liveness: parseLiveness(req.body.liveness),
+    });
+    await result.attendance.populate(['userId', 'classId']);
+
+    await audit.record({
+      actor: req.user,
+      req,
+      action: 'attendance.checkout',
+      targetType: 'attendance',
+      targetId: result.attendance._id,
+      targetLabel: `${req.user.name} • ${result.now.date}`,
+      metadata: {
+        method: 'face',
+        distanceMeters: result.location.distanceMeters,
+        faceDistance: result.attendance.faceDistance,
+        liveness: result.challengeTypes,
+      },
+    });
+    return sendSuccess(res, { attendance: result.attendance.toPublicJSON() });
   }),
 );
 

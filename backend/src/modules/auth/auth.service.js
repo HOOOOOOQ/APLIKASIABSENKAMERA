@@ -22,6 +22,11 @@ const { sendMail } = require('../../utils/mailer');
 
 const BCRYPT_ROUNDS = 12;
 const RESET_TOKEN_EXPIRES_IN = '10m';
+/**
+ * Aturan 1 akun = 1 perangkat: login baru mencabut sesi lain, kecuali untuk
+ * role di bawah (super admin butuh akses mobile + web sekaligus).
+ */
+const MULTI_DEVICE_ROLES = ['super_admin'];
 const oauthClient = new OAuth2Client(env.GOOGLE_CLIENT_ID || undefined);
 
 /** Membuat access + refresh token dan menyimpan sesi perangkat. */
@@ -35,12 +40,15 @@ async function issueSession(user, meta) {
   });
   const refreshToken = signRefreshToken({ sub: user._id.toString(), sid: sessionId });
 
-  await deviceService.createSession({
+  const session = await deviceService.createSession({
     userId: user._id,
     sessionId,
     refreshTokenHash: hashToken(refreshToken),
     meta,
   });
+  if (!MULTI_DEVICE_ROLES.includes(user.role)) {
+    await deviceService.revokeOtherSessions(user._id, session._id);
+  }
 
   return {
     accessToken,
@@ -213,6 +221,8 @@ async function refreshSession({ refreshToken, meta }) {
   session.expiresAt = refreshTokenExpiryDate();
   session.lastActiveAt = new Date();
   if (meta?.ip) session.ipAddress = meta.ip;
+  // Sesi lama yang belum punya device ID diikat saat refresh pertama.
+  if (!session.deviceId && meta?.deviceId) session.deviceId = meta.deviceId;
   await session.save();
 
   const accessToken = signAccessToken({

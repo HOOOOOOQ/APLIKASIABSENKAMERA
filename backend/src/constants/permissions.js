@@ -28,6 +28,8 @@ const PERMISSIONS = Object.freeze({
   ATTENDANCE_READ_CLASS: 'attendance.read.class',
   ATTENDANCE_READ_ALL: 'attendance.read.all',
   ATTENDANCE_MANAGE: 'attendance.manage',
+  // Absen masuk/pulang lewat kamera (wajah + liveness + geofence).
+  ATTENDANCE_CHECKIN: 'attendance.checkin',
 
   // Izin / sakit
   LEAVE_REQUEST: 'leave.request',
@@ -71,6 +73,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     P.SUBJECTS_READ,
     P.SCHEDULES_READ,
     P.ATTENDANCE_READ_ALL,
+    P.ATTENDANCE_CHECKIN,
     P.LEAVE_APPROVE,
     P.REPORTS_ALL,
     P.REPORTS_EXPORT,
@@ -89,6 +92,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     P.SCHEDULES_READ,
     P.SCHEDULES_MANAGE,
     P.ATTENDANCE_READ_ALL,
+    P.ATTENDANCE_CHECKIN,
     P.REPORTS_ALL,
     P.REPORTS_EXPORT,
     P.SETTINGS_READ,
@@ -101,6 +105,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     P.SUBJECTS_READ,
     P.SCHEDULES_READ,
     P.ATTENDANCE_READ_ALL,
+    P.ATTENDANCE_CHECKIN,
     P.LEAVE_APPROVE,
     P.REPORTS_ALL,
     P.REPORTS_EXPORT,
@@ -115,6 +120,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     P.SUBJECTS_READ,
     P.SCHEDULES_READ,
     P.ATTENDANCE_READ_CLASS,
+    P.ATTENDANCE_CHECKIN,
     P.LEAVE_APPROVE,
     P.REPORTS_CLASS,
     P.REPORTS_EXPORT,
@@ -127,6 +133,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     P.SCHEDULES_READ,
     P.ATTENDANCE_READ_CLASS,
     P.ATTENDANCE_MANAGE,
+    P.ATTENDANCE_CHECKIN,
     P.REPORTS_CLASS,
   ],
 
@@ -135,6 +142,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     P.CLASSES_READ,
     P.SCHEDULES_READ,
     P.ATTENDANCE_READ_ALL,
+    P.ATTENDANCE_CHECKIN,
     P.LEAVE_APPROVE,
     P.REPORTS_CLASS,
     P.REPORTS_EXPORT,
@@ -154,6 +162,7 @@ const ROLE_PERMISSIONS = Object.freeze({
     P.SCHEDULES_READ,
     P.ATTENDANCE_READ_ALL,
     P.ATTENDANCE_MANAGE,
+    P.ATTENDANCE_CHECKIN,
     P.REPORTS_ALL,
     P.REPORTS_EXPORT,
     P.SETTINGS_READ,
@@ -165,11 +174,17 @@ const ROLE_PERMISSIONS = Object.freeze({
     P.SUBJECTS_READ,
     P.SCHEDULES_READ,
     P.ATTENDANCE_READ_CLASS,
+    P.ATTENDANCE_CHECKIN,
   ],
 
   // Siswa & orang tua hanya boleh melihat jadwal kelasnya/anaknya (dibatasi
   // oleh utils/scope.js), bukan data sekolah.
-  siswa: [P.ATTENDANCE_READ_OWN, P.LEAVE_REQUEST, P.SCHEDULES_READ],
+  siswa: [
+    P.ATTENDANCE_READ_OWN,
+    P.ATTENDANCE_CHECKIN,
+    P.LEAVE_REQUEST,
+    P.SCHEDULES_READ,
+  ],
 
   orang_tua: [P.ATTENDANCE_READ_OWN, P.LEAVE_REQUEST, P.SCHEDULES_READ],
 });

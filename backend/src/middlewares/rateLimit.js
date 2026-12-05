@@ -42,4 +42,19 @@ const otpLimiter = createLimiter({
   message: 'Terlalu banyak permintaan OTP. Coba lagi beberapa saat lagi.',
 });
 
-module.exports = { createLimiter, apiLimiter, authLimiter, otpLimiter };
+/**
+ * Rate limit absen kamera & pendaftaran wajah, dihitung per akun (middleware
+ * ini dipasang setelah requireAuth). Semua percobaan dihitung — termasuk yang
+ * berhasil — supaya verifikasi wajah tidak bisa dicoba berulang-ulang.
+ */
+const attendanceLimiter = rateLimit({
+  windowMs: env.ATTENDANCE_RATE_LIMIT_WINDOW_MS,
+  // Dibaca saat request supaya nilainya bisa diubah saat runtime (mis. test).
+  limit: () => env.ATTENDANCE_RATE_LIMIT_MAX,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => String(req.user?._id ?? 'anonymous'),
+  message: jsonMessage('Terlalu banyak percobaan absen. Coba lagi beberapa menit lagi.'),
+});
+
+module.exports = { createLimiter, apiLimiter, authLimiter, otpLimiter, attendanceLimiter };

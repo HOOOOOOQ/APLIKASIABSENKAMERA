@@ -111,18 +111,25 @@ test(
       .send({ refreshToken: login.body.data.tokens.refreshToken });
     assert.equal(reuse.status, 401);
 
-    // 7. Daftar sesi & logout semua perangkat
+    // 7. Aturan 1 akun = 1 perangkat: login baru mencabut sesi lain, sehingga
+    //    hanya sesi login terakhir yang aktif (sesi register sudah dicabut).
+    const registerSession = await request(app)
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken });
+    assert.equal(registerSession.status, 401);
+    assert.equal(registerSession.body.error.code, 'SESSION_REVOKED');
+
     const sessions = await request(app)
       .get('/api/v1/auth/sessions')
       .set('Authorization', `Bearer ${refresh.body.data.tokens.accessToken}`);
     assert.equal(sessions.status, 200);
-    assert.equal(sessions.body.data.sessions.length, 2);
+    assert.equal(sessions.body.data.sessions.length, 1);
 
     const logoutAll = await request(app)
       .post('/api/v1/auth/logout-all')
       .set('Authorization', `Bearer ${refresh.body.data.tokens.accessToken}`);
     assert.equal(logoutAll.status, 200);
-    assert.equal(logoutAll.body.data.revoked, 2);
+    assert.equal(logoutAll.body.data.revoked, 1);
 
     const afterLogout = await request(app)
       .post('/api/v1/auth/refresh')
