@@ -33,7 +33,10 @@ jobs:
           cache: true
 
       - name: Pub get
-        run: flutter pub get
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter pub get 2>&1 | tee pub-get.log
 
       - name: Analyze
         id: analyze
@@ -198,12 +201,16 @@ jobs:
             const path = require('path');
             const root = process.env.GITHUB_WORKSPACE;
             const sources = [
+              ['Pub get', 'mobile/pub-get.log'],
               ['Build APK debug', 'mobile/apk-debug.log'],
               ['Build APK release', 'mobile/apk-release.log'],
               ['Verifikasi tanda tangan APK', 'mobile/apksigner.log'],
             ];
             const parts = [];
+            // Log pub get hanya relevan bila analyze/test tidak sempat jalan.
+            const analyzeRan = fs.existsSync(path.join(root, 'mobile', 'analyze.log'));
             for (const [name, file] of sources) {
+              if (name === 'Pub get' && analyzeRan) continue;
               let log = '';
               try {
                 log = fs.readFileSync(path.join(root, file), 'utf8');
@@ -217,20 +224,21 @@ jobs:
                 : lines.slice(0, 20).join('\n') + '\n…\n' + lines.slice(-100).join('\n');
               parts.push('## ' + name + '\n\n```text\n' + text + '\n```');
             }
-            // Tidak ada log APK: kegagalan berasal dari analyze/test.
+            // Tidak ada log di luar analyze/test: kegagalan berasal dari
+            // langkah analyze/test (ringkasannya dibuat oleh langkah lain).
             if (parts.length === 0) return;
             const limited = parts.join('\n\n').slice(0, 60000);
             await core.summary.addRaw(limited).write();
             await github.rest.checks.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              name: 'build apk (output)',
+              name: 'mobile CI (output)',
               head_sha: context.sha,
               status: 'completed',
               conclusion: 'failure',
               output: {
-                title: 'Build/verifikasi APK gagal',
-                summary: 'Lihat kolom "text" untuk bagian awal & akhir log tiap langkah APK.',
+                title: 'Log langkah yang gagal',
+                summary: 'Lihat kolom "text" untuk bagian awal & akhir log tiap langkah.',
                 text: limited,
               },
             });
