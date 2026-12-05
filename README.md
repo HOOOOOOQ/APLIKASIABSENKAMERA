@@ -14,12 +14,17 @@ Pengerjaan dibagi menjadi 6 fase. Setiap fase berhenti untuk menunggu konfirmasi
 
 | Fase | Cakupan | Status |
 | --- | --- | --- |
-| **1** | Setup project, design system glassy-manga, auth Google/email, onboarding akun, kunci aplikasi | **Kode selesai** — diverifikasi oleh CI (`flutter analyze` + `flutter test`) |
-| 2 | Backend lengkap + MongoDB + RBAC + halaman admin | **Sedang berjalan**: modul autentikasi, sesi perangkat, kelas, seed, dan test sudah ada; RBAC, halaman admin, dan laporan menyusul |
+| **1** | Setup project, design system glassy-manga, auth Google/email, onboarding akun, kunci aplikasi | **Selesai** — CI hijau: `flutter analyze` tanpa isu, 40 test lulus |
+| 2 | Backend lengkap + MongoDB + RBAC + halaman admin | **Sedang berjalan**: autentikasi, sesi perangkat, kelas, seed, dan 19 test (termasuk integrasi MongoDB) sudah lulus; RBAC, halaman admin, edit profil, dan laporan menyusul |
 | 3 | Kamera, deteksi wajah, liveness, absen + geofence | — |
 | 4 | Izin/sakit, laporan, dashboard per role | — |
 | 5 | Chat centang biru + notifikasi | — |
 | 6 | Workflow build APK + dokumentasi Google setup | — |
+
+Yang belum termasuk pada Fase 1 (menunggu fase berikutnya):
+
+- **Edit profil lengkap** — halaman Profil saat ini menampilkan data akun, Pengaturan, Sesi, dan Logout. Form edit profil ditambahkan pada Fase 2 bersama endpoint `PUT /users/me`.
+- **Daftar ulang wajah** — bergantung pada modul kamera & face embedding (Fase 3).
 
 ---
 
@@ -88,6 +93,13 @@ Pengerjaan dibagi menjadi 6 fase. Setiap fase berhenti untuk menunggu konfirmasi
 | MongoDB | lokal (`mongod`) atau MongoDB Atlas |
 | JDK | 17 (build Android) |
 | Android SDK | API 36 (compileSdk), minSdk 24 |
+
+> **Catatan tentang `material.dart`.** Flutter 3.47+ menandai
+> `package:flutter/material.dart` sebagai *deprecated* dan mengarahkan ke
+> `package:material_ui/material_ui.dart`. Proyek ini sengaja tetap memakai
+> `material.dart` agar bisa dibangun di semua Flutter stable (≥ 3.29), dan
+> peringatan deprecasi tersebut diabaikan di `mobile/analysis_options.yaml`.
+> Migrasi ke `material_ui` dilakukan setelah API-nya stabil.
 
 ---
 
@@ -281,6 +293,9 @@ Tema terang/gelap dan bahasa (Indonesia/Inggris) diatur dari **Pengaturan**.
 
 - **mobile**: `flutter pub get` → `flutter analyze` → `flutter test --coverage`.
 - **backend**: `npm ci` → syntax check → `npm test` (unit + integrasi dengan MongoDB).
+
+Jika analyze atau test gagal, output lengkapnya disimpan ke tab **Checks**
+pada commit terkait, sehingga bisa dibaca tanpa mengunduh log.
 
 Workflow `workflow_dispatch` menyediakan opsi membangun APK debug untuk
 memverifikasi konfigurasi Android.
