@@ -1039,6 +1039,12 @@ test(
       email: 'tu@sekolah.sch.id',
       role: 'staf_tu',
     });
+    // Audit log hanya boleh dibaca role yang punya permission audit.read.
+    const superAdmin = await createUser({
+      name: 'Admin',
+      email: 'admin@sekolah.sch.id',
+      role: 'super_admin',
+    });
     const siswa = await createUser({
       name: 'Siswa',
       email: 'siswa@sekolah.sch.id',
@@ -1190,10 +1196,16 @@ test(
       .set('Authorization', auth(siswa));
     assert.equal(exportBySiswa.status, 403);
 
-    // 6. Audit log
+    // 6. Audit log (staf TU tidak punya permission audit.read)
+    const logsByTu = await request(app)
+      .get(`${API}/audit-logs`)
+      .set('Authorization', auth(admin));
+    assert.equal(logsByTu.status, 403);
+
     const logs = await request(app)
       .get(`${API}/audit-logs?action=users.import`)
-      .set('Authorization', auth(admin));
+      .set('Authorization', auth(superAdmin));
+    assert.equal(logs.status, 200, JSON.stringify(logs.body));
     assert.equal(logs.body.data.total, 2);
     assert.equal(logs.body.data.items[0].metadata.created, 0);
   },
