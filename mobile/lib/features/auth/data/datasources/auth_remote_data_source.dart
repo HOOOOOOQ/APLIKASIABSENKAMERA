@@ -38,6 +38,14 @@ abstract class AuthRemoteDataSource {
 
   Future<UserModel> getMe();
 
+  Future<UserModel> updateProfile(ProfileInput input);
+
+  /// Mengembalikan jumlah sesi lain yang dicabut setelah ganti kata sandi.
+  Future<int> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
   Future<List<DeviceSessionModel>> getSessions();
 
   Future<void> revokeSession(String sessionId);
@@ -159,6 +167,26 @@ class DioAuthRemoteDataSource implements AuthRemoteDataSource {
       });
 
   @override
+  Future<UserModel> updateProfile(ProfileInput input) => _guard(() async {
+        final data = await _put('/users/me', input.toJson());
+        return UserModel.fromJson(data['user'] as Map<String, dynamic>);
+      });
+
+  @override
+  Future<int> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) =>
+      _guard(() async {
+        final data = await _put('/users/me/password', {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        });
+        final revoked = data['revokedSessions'];
+        return revoked is num ? revoked.toInt() : 0;
+      });
+
+  @override
   Future<List<DeviceSessionModel>> getSessions() => _guard(() async {
         final response = await _dio.get<Map<String, dynamic>>('/auth/sessions');
         final data = _unwrap(response);
@@ -180,6 +208,14 @@ class DioAuthRemoteDataSource implements AuthRemoteDataSource {
     Map<String, dynamic> body,
   ) async {
     final response = await _dio.post<Map<String, dynamic>>(path, data: body);
+    return _unwrap(response);
+  }
+
+  Future<Map<String, dynamic>> _put(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final response = await _dio.put<Map<String, dynamic>>(path, data: body);
     return _unwrap(response);
   }
 

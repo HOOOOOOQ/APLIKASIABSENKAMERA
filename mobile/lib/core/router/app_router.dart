@@ -2,7 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/domain/permissions.dart';
+import '../../features/admin/presentation/pages/admin_hub_page.dart';
+import '../../features/admin/presentation/pages/audit_log_page.dart';
+import '../../features/admin/presentation/pages/report_page.dart';
+import '../../features/admin/presentation/pages/user_list_page.dart';
+import '../../features/auth/domain/entities/user.dart';
 import '../../features/auth/presentation/pages/account_setup_page.dart';
+import '../../features/auth/presentation/pages/change_password_page.dart';
+import '../../features/auth/presentation/pages/edit_profile_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/pending_verification_page.dart';
@@ -90,6 +98,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/lock', builder: (_, _) => const LockPage()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (_, _) => const EditProfilePage(),
+      ),
+      GoRoute(
+        path: '/profile/password',
+        builder: (_, _) => const ChangePasswordPage(),
+      ),
+      GoRoute(path: '/admin', builder: (_, _) => const AdminHubPage()),
+      GoRoute(path: '/admin/users', builder: (_, _) => const UserListPage()),
+      GoRoute(path: '/admin/reports', builder: (_, _) => const ReportPage()),
+      GoRoute(
+        path: '/admin/audit-logs',
+        builder: (_, _) => const AuditLogPage(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             HomeShell(navigationShell: navigationShell),
@@ -170,10 +193,39 @@ String? resolveRedirect({
   if (auth.status == AuthStatus.authenticated) {
     final stale = location == '/account-setup' ||
         location == '/pending-verification';
-    return stale ? '/' : null;
+    if (stale) return '/';
+
+    // Halaman admin hanya untuk role dengan permission yang sesuai.
+    if (location == '/admin' || location.startsWith('/admin/')) {
+      final user = auth.user;
+      if (user == null || !canAccessAdminLocation(user.role, location)) {
+        return '/';
+      }
+    }
+    return null;
   }
 
   return location.startsWith(home) ? null : home;
+}
+
+/// Apakah [role] boleh membuka halaman admin pada [location]?
+bool canAccessAdminLocation(UserRole role, String location) {
+  if (location == '/admin' || location == '/admin/') {
+    return AdminAccess.canOpen(role);
+  }
+  if (location.startsWith('/admin/users')) {
+    return RolePermissions.has(role, Permission.usersRead);
+  }
+  if (location.startsWith('/admin/reports')) {
+    return RolePermissions.hasAny(
+      role,
+      const <String>[Permission.reportsAll, Permission.reportsClass],
+    );
+  }
+  if (location.startsWith('/admin/audit-logs')) {
+    return RolePermissions.has(role, Permission.auditRead);
+  }
+  return AdminAccess.canOpen(role);
 }
 
 /// Halaman utama sesuai status autentikasi.

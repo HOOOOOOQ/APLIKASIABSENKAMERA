@@ -34,6 +34,11 @@ class FakeRemote implements AuthRemoteDataSource {
   );
   int logoutCalls = 0;
   Object? logoutError;
+  ProfileInput? lastProfileInput;
+  Object? updateProfileError;
+  String? lastCurrentPassword;
+  String? lastNewPassword;
+  int revokedSessions = 2;
 
   @override
   Future<AuthSessionModel> loginWithEmail({
@@ -89,6 +94,34 @@ class FakeRemote implements AuthRemoteDataSource {
     final error = getMeError;
     if (error != null) throw error;
     return getMeResult;
+  }
+
+  @override
+  Future<UserModel> updateProfile(ProfileInput input) async {
+    lastProfileInput = input;
+    final error = updateProfileError;
+    if (error != null) throw error;
+    return UserModel(
+      id: getMeResult.id,
+      name: input.name,
+      email: getMeResult.email,
+      status: AccountStatus.active,
+      phone: input.phone,
+      bio: input.bio,
+      birthDate: input.birthDate,
+      address: input.address,
+      avatarUrl: input.avatarUrl,
+    );
+  }
+
+  @override
+  Future<int> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    lastCurrentPassword = currentPassword;
+    lastNewPassword = newPassword;
+    return revokedSessions;
   }
 
   @override
@@ -254,6 +287,54 @@ void main() {
       final result = await repository.restoreSession();
 
       expect(result.failureOrNull, isA<NetworkFailure>());
+    });
+  });
+
+  group('updateProfile', () {
+    test('mengirim semua field dan menyimpan cache profil', () async {
+      final result = await repository.updateProfile(
+        const ProfileInput(
+          name: 'Budi Santoso',
+          phone: '081234567890',
+          bio: 'Siswa kelas X',
+          address: 'Jl. Merdeka 1',
+          avatarUrl: null,
+        ),
+      );
+
+      expect(result, isA<Success<User>>());
+      expect(remote.lastProfileInput?.name, 'Budi Santoso');
+      expect(result.dataOrNull?.phone, '081234567890');
+      expect(result.dataOrNull?.bio, 'Siswa kelas X');
+      expect(local.cachedUser?.name, 'Budi Santoso');
+    });
+
+    test('mengubah exception server menjadi failure', () async {
+      remote.updateProfileError = const ValidationException(
+        'Nomor HP tidak valid',
+        code: 'VALIDATION_ERROR',
+      );
+
+      final result = await repository.updateProfile(
+        const ProfileInput(name: 'Budi Santoso'),
+      );
+
+      expect(result.failureOrNull, isA<ValidationFailure>());
+      expect(result.failureOrNull?.code, 'VALIDATION_ERROR');
+      expect(local.cachedUser, isNull);
+    });
+  });
+
+  group('changePassword', () {
+    test('mengembalikan jumlah sesi yang dicabut', () async {
+      final result = await repository.changePassword(
+        currentPassword: 'lama12345',
+        newPassword: 'baru12345',
+      );
+
+      expect(result.dataOrNull, 2);
+      expect(remote.lastCurrentPassword, 'lama12345');
+      expect(remote.lastNewPassword, 'baru12345');
     });
   });
 

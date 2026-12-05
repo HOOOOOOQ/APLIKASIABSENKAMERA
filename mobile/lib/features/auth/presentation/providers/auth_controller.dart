@@ -13,6 +13,9 @@ typedef OtpRequestResult = ({Failure? failure, String? debugOtp});
 /// Hasil verifikasi OTP: failure (bila gagal) + reset token.
 typedef OtpVerifyResult = ({Failure? failure, String? resetToken});
 
+/// Hasil ganti kata sandi: failure (bila gagal) + jumlah sesi lain yang dicabut.
+typedef PasswordChangeResult = ({Failure? failure, int revokedSessions});
+
 /// Controller autentikasi — satu-satunya tempat yang mengubah [AuthState].
 class AuthController extends StateNotifier<AuthState> {
   AuthController({
@@ -26,6 +29,8 @@ class AuthController extends StateNotifier<AuthState> {
     required ResetPassword resetPassword,
     required SubmitOnboarding submitOnboarding,
     required RefreshProfile refreshProfile,
+    required UpdateProfile updateProfile,
+    required ChangePassword changePassword,
     required void Function() onAuthChanged,
     Duration minimumSplashDuration = const Duration(milliseconds: 1600),
   })  : _loginWithEmail = loginWithEmail,
@@ -38,6 +43,8 @@ class AuthController extends StateNotifier<AuthState> {
         _resetPassword = resetPassword,
         _submitOnboarding = submitOnboarding,
         _refreshProfile = refreshProfile,
+        _updateProfile = updateProfile,
+        _changePassword = changePassword,
         _onAuthChanged = onAuthChanged,
         _minimumSplashDuration = minimumSplashDuration,
         super(const AuthState.unknown());
@@ -52,6 +59,8 @@ class AuthController extends StateNotifier<AuthState> {
   final ResetPassword _resetPassword;
   final SubmitOnboarding _submitOnboarding;
   final RefreshProfile _refreshProfile;
+  final UpdateProfile _updateProfile;
+  final ChangePassword _changePassword;
   final void Function() _onAuthChanged;
   final Duration _minimumSplashDuration;
 
@@ -177,6 +186,37 @@ class AuthController extends StateNotifier<AuthState> {
       case FailureResult(:final failure):
         return failure;
     }
+  }
+
+  /// Menyimpan perubahan profil sendiri. Mengembalikan failure bila gagal.
+  Future<Failure?> updateProfile(ProfileInput input) async {
+    _setSubmitting(true);
+    final result = await _updateProfile(input);
+    switch (result) {
+      case Success(:final data):
+        _setUser(data);
+        return null;
+      case FailureResult(:final failure):
+        _setSubmitting(false);
+        return failure;
+    }
+  }
+
+  /// Mengganti kata sandi sendiri. Mengembalikan jumlah sesi lain yang dicabut.
+  Future<PasswordChangeResult> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    _setSubmitting(true);
+    final result = await _changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+    _setSubmitting(false);
+    return switch (result) {
+      Success(:final data) => (failure: null, revokedSessions: data),
+      FailureResult(:final failure) => (failure: failure, revokedSessions: 0),
+    };
   }
 
   Failure? _handleSession(Result<AuthSession> result) {

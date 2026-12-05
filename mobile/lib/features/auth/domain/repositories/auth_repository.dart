@@ -41,6 +41,15 @@ abstract class AuthRepository {
 
   Future<Result<User>> refreshProfile();
 
+  /// Menyimpan perubahan profil sendiri.
+  Future<Result<User>> updateProfile(ProfileInput input);
+
+  /// Mengganti kata sandi sendiri. Mengembalikan jumlah sesi lain yang dicabut.
+  Future<Result<int>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
   Future<Result<List<DeviceSession>>> getSessions();
 
   Future<Result<void>> revokeSession(String sessionId);

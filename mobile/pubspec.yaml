@@ -4,7 +4,10 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  # google_sign_in 7.x & flutter_lints 6.x butuh Dart >= 3.7 (Flutter >= 3.29).
+  # google_sign_in 7.x butuh Dart >= 3.7 (Flutter >= 3.29), sedangkan
+  # flutter_lints 6.x butuh Dart >= 3.8 (Flutter >= 3.32) — jadi
+  # `flutter pub get` praktis mensyaratkan Flutter 3.32+. Versi bahasa paket
+  # sendiri tetap 3.7 (formatter tall-style).
   sdk: '>=3.7.0 <4.0.0'
 
 dependencies:

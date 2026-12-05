@@ -15,16 +15,31 @@ Pengerjaan dibagi menjadi 6 fase. Setiap fase berhenti untuk menunggu konfirmasi
 | Fase | Cakupan | Status |
 | --- | --- | --- |
 | **1** | Setup project, design system glassy-manga, auth Google/email, onboarding akun, kunci aplikasi | **Selesai** — CI hijau: `flutter analyze` tanpa isu, 40 test lulus |
-| 2 | Backend lengkap + MongoDB + RBAC + halaman admin | **Sedang berjalan**: autentikasi, sesi perangkat, kelas, seed, dan 19 test (termasuk integrasi MongoDB) sudah lulus; RBAC, halaman admin, edit profil, dan laporan menyusul |
+| **2** | RBAC, halaman admin, edit profil, impor/ekspor Excel, laporan, audit log | **Selesai** — CI hijau: `flutter analyze` tanpa isu, 93 test mobile + 37 test backend (termasuk integrasi MongoDB) lulus |
 | 3 | Kamera, deteksi wajah, liveness, absen + geofence | — |
 | 4 | Izin/sakit, laporan, dashboard per role | — |
 | 5 | Chat centang biru + notifikasi | — |
 | 6 | Workflow build APK + dokumentasi Google setup | — |
 
-Yang belum termasuk pada Fase 1 (menunggu fase berikutnya):
+Catatan Fase 2:
 
-- **Edit profil lengkap** — halaman Profil saat ini menampilkan data akun, Pengaturan, Sesi, dan Logout. Form edit profil ditambahkan pada Fase 2 bersama endpoint `PUT /users/me`.
-- **Daftar ulang wajah** — bergantung pada modul kamera & face embedding (Fase 3).
+- **RBAC**: 11 role (termasuk `orang_tua`) × 26 permission di
+  `backend/src/constants/permissions.js`, dicerminkan di
+  `mobile/lib/features/admin/domain/permissions.dart`. Otorisasi sesungguhnya
+  tetap di server; matriks di aplikasi hanya untuk menyembunyikan menu/tombol.
+- **Panel admin di aplikasi**: daftar akun (setujui / tolak / tangguhkan /
+  aktifkan), laporan absensi, dan audit log. Kartu panel hanya muncul untuk role
+  yang punya permission untuk salah satu menu tersebut.
+- **Impor/ekspor Excel** tersedia sebagai endpoint API (lihat tabel endpoint)
+  dan sudah diuji; tombolnya di aplikasi mobile belum ada.
+- **Edit profil & ganti kata sandi** lewat `PUT /users/me` dan
+  `PUT /users/me/password`, dapat diakses dari halaman Profil.
+
+Yang belum termasuk (menunggu fase berikutnya):
+
+- **Absensi lewat kamera & daftar ulang wajah** — bergantung pada modul kamera
+  dan face embedding (Fase 3).
+- **Izin/sakit, chat, dan notifikasi** — Fase 4 dan 5.
 
 ---
 
@@ -42,15 +57,22 @@ Yang belum termasuk pada Fase 1 (menunggu fase berikutnya):
 │   │   ├── app.js                    # konfigurasi Express (helmet, cors, rate limit)
 │   │   ├── server.js                 # entry point + graceful shutdown
 │   │   ├── config/                   # env (zod), database, logger
-│   │   ├── constants/roles.js        # daftar role RBAC
-│   │   ├── middlewares/              # auth, validate, errorHandler, rateLimit
+│   │   ├── constants/                # roles.js + permissions.js (matriks RBAC)
+│   │   ├── middlewares/              # auth, validate, errorHandler, rateLimit, rbac, upload
 │   │   ├── modules/
 │   │   │   ├── auth/                 # register, login, Google, refresh, OTP, sesi
-│   │   │   ├── users/                # model user + onboarding
+│   │   │   ├── users/                # profil, daftar & status akun, impor/ekspor Excel
 │   │   │   ├── devices/              # sesi login per perangkat
-│   │   │   └── classes/              # daftar kelas
-│   │   ├── seeds/seed.js             # super admin + kelas contoh + akun demo
-│   │   └── utils/                    # jwt, otp, mailer, userAgent, AppError
+│   │   │   ├── classes/              # kelas + daftar siswa
+│   │   │   ├── subjects/             # mata pelajaran
+│   │   │   ├── schedules/            # jadwal (deteksi bentrok)
+│   │   │   ├── attendances/          # absensi harian + input manual
+│   │   │   ├── reports/              # rekap absensi, dashboard, ekspor XLSX/PDF
+│   │   │   ├── roles/                # matriks role → permission
+│   │   │   ├── audit/                # audit log
+│   │   │   └── settings/             # pengaturan sekolah + geofence
+│   │   ├── seeds/                    # seed.js + migrateIndexes.js
+│   │   └── utils/                    # jwt, otp, mailer, userAgent, AppError, excel, pdf, scope
 │   └── tests/                        # unit + integrasi (node:test + supertest)
 └── mobile/                           # aplikasi Flutter
     ├── pubspec.yaml
@@ -73,7 +95,8 @@ Yang belum termasuk pada Fase 1 (menunggu fase berikutnya):
     │   │   ├── utils/                # validator, formatter
     │   │   └── widgets/              # DESIGN SYSTEM glassy-manga
     │   └── features/
-    │       ├── auth/                 # domain / data / presentation
+    │       ├── admin/                # panel admin: akun, laporan, audit log
+    │       ├── auth/                 # domain / data / presentation + edit profil
     │       ├── classes/
     │       ├── home/
     │       ├── lock/                 # PIN + biometrik
@@ -88,7 +111,7 @@ Yang belum termasuk pada Fase 1 (menunggu fase berikutnya):
 
 | Kebutuhan | Versi |
 | --- | --- |
-| Flutter | channel stable, ≥ 3.29 (Dart ≥ 3.7 — dibutuhkan `google_sign_in` 7.x dan `flutter_lints` 6.x) |
+| Flutter | channel stable, ≥ 3.32 (Dart ≥ 3.8 — `flutter_lints` 6.x; `google_sign_in` 7.x butuh Dart ≥ 3.7) |
 | Node.js | ≥ 20 (disarankan 22) |
 | MongoDB | lokal (`mongod`) atau MongoDB Atlas |
 | JDK | 17 (build Android) |
@@ -97,7 +120,7 @@ Yang belum termasuk pada Fase 1 (menunggu fase berikutnya):
 > **Catatan tentang `material.dart`.** Flutter 3.47+ menandai
 > `package:flutter/material.dart` sebagai *deprecated* dan mengarahkan ke
 > `package:material_ui/material_ui.dart`. Proyek ini sengaja tetap memakai
-> `material.dart` agar bisa dibangun di semua Flutter stable (≥ 3.29), dan
+> `material.dart` agar bisa dibangun di semua Flutter stable (≥ 3.32), dan
 > peringatan deprecasi tersebut diabaikan di `mobile/analysis_options.yaml`.
 > Migrasi ke `material_ui` dilakukan setelah API-nya stabil.
 
@@ -129,7 +152,7 @@ Buat secret acak:
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-Variabel opsional (Fase 1):
+Variabel opsional:
 
 | Variabel | Fungsi |
 | --- | --- |
@@ -148,8 +171,16 @@ npm run seed
 Yang dibuat:
 - **Super admin** dari `SUPER_ADMIN_*` (password acak dicetak bila tidak diisi).
 - **7 kelas contoh** (X IPA 1, X IPS 1, XI IPA 1, dst.).
+- **10 mata pelajaran contoh** (Matematika, Bahasa Indonesia, dst.).
 - **Akun demo** (hanya di development atau bila `SEED_DEMO_PASSWORD` diisi):
   `siswa@smartabsen.sch.id` (aktif) dan `calon@smartabsen.sch.id` (pending).
+
+Index dibuat otomatis saat development/test. Di production (`autoIndex: false`)
+jalankan migrasi index sekali:
+
+```bash
+npm run migrate
+```
 
 ### 4. Menjalankan
 
@@ -237,10 +268,12 @@ untuk build APK otomatis akan ditambahkan pada Fase 6.
 
 ---
 
-## Endpoint API (Fase 1)
+## Endpoint API
 
 Semua respons berbentuk `{ "success": true, "data": ... }` atau
 `{ "success": false, "error": { "code", "message", "details?" } }`.
+
+### Fase 1 — autentikasi, sesi, onboarding
 
 | Metode | Endpoint | Auth | Keterangan |
 | --- | --- | --- | --- |
@@ -259,6 +292,48 @@ Semua respons berbentuk `{ "success": true, "data": ... }` atau
 | `DELETE` | `/api/v1/auth/sessions/:id` | Bearer | Cabut satu sesi |
 | `POST` | `/api/v1/users/onboarding` | Bearer | Pilih peran + NIS/NIP/kelas |
 | `GET` | `/api/v1/classes` | — | Daftar kelas (untuk onboarding) |
+
+### Fase 2 — profil, RBAC, admin, laporan, audit log
+
+Kolom **Akses** berisi permission yang dibutuhkan (`Bearer` = cukup token).
+Akun yang belum aktif ditolak dengan `403 ACCOUNT_NOT_ACTIVE`.
+
+| Metode | Endpoint | Akses | Keterangan |
+| --- | --- | --- | --- |
+| `PUT` | `/api/v1/users/me` | Bearer | Edit profil sendiri (nama, HP, bio, tanggal lahir, alamat, URL foto) |
+| `PUT` | `/api/v1/users/me/password` | Bearer | Ganti kata sandi; sesi lain dicabut |
+| `GET` | `/api/v1/users` | `users.read` | Daftar akun (filter `role`, `status`, `search`, `page`, `limit`) |
+| `GET` | `/api/v1/users/stats` | `users.read` | Jumlah akun per status & role |
+| `GET` | `/api/v1/users/export` | `users.export` | Ekspor daftar akun (XLSX) |
+| `GET` | `/api/v1/users/import/template` | `users.import` | Template impor akun (XLSX) |
+| `POST` | `/api/v1/users/import` | `users.import` | Impor akun dari XLSX (multipart `file`) |
+| `GET` | `/api/v1/users/:id` | `users.read` | Detail akun |
+| `PATCH` | `/api/v1/users/:id` | `users.update` | Ubah data akun (nama, role, kelas, NIS/NIP, title) |
+| `PATCH` | `/api/v1/users/:id/status` | `users.approve` | `approve` / `reject` / `suspend` / `activate` (alasan wajib untuk tolak/tangguhkan) |
+| `DELETE` | `/api/v1/users/:id` | `users.delete` | Hapus akun |
+| `GET` | `/api/v1/classes/all` | `classes.read` | Semua kelas, termasuk yang nonaktif |
+| `GET` | `/api/v1/classes/:id/students` | `users.read` atau `attendance.read.class` | Daftar siswa satu kelas |
+| `POST` / `PATCH` / `DELETE` | `/api/v1/classes`, `/api/v1/classes/:id` | `classes.manage` | Kelola kelas |
+| `GET` | `/api/v1/subjects` | `subjects.read` | Daftar mata pelajaran |
+| `POST` / `PATCH` / `DELETE` | `/api/v1/subjects`, `/api/v1/subjects/:id` | `subjects.manage` | Kelola mata pelajaran |
+| `GET` | `/api/v1/schedules` | `schedules.read` | Daftar jadwal |
+| `POST` / `PATCH` / `DELETE` | `/api/v1/schedules`, `/api/v1/schedules/:id` | `schedules.manage` | Kelola jadwal (`409 SCHEDULE_CONFLICT` bila bentrok) |
+| `GET` | `/api/v1/attendances` | Bearer | Absensi harian sesuai cakupan role (sendiri / kelas / sekolah) |
+| `POST` | `/api/v1/attendances/manual` | `attendance.manage` | Input absensi manual |
+| `PATCH` / `DELETE` | `/api/v1/attendances/:id` | `attendance.manage` | Ubah / hapus catatan absensi |
+| `GET` | `/api/v1/reports/attendance` | `reports.all` atau `reports.class` | Rekap absensi per siswa & per hari (`from`, `to`, `classId`; bawaan 7 hari) |
+| `GET` | `/api/v1/reports/attendance/export` | `reports.export` | Unduh rekap (`format=xlsx` atau `pdf`) |
+| `GET` | `/api/v1/reports/dashboard` | permission tingkat sekolah | Ringkasan sekolah (akun, kelas, absensi hari ini, audit terbaru) |
+| `GET` | `/api/v1/audit-logs` | `audit.read` | Daftar audit log (`page`, `limit` ≤ 100, `actorId`, `action`, `targetType`, `from`, `to`) |
+| `GET` | `/api/v1/audit-logs/actions` | `audit.read` | Daftar action unik (untuk filter) |
+| `GET` | `/api/v1/roles` | Bearer | Matriks role → permission |
+| `PATCH` | `/api/v1/roles/:name` | role `super_admin` | Ubah permission role |
+| `GET` | `/api/v1/settings` | Bearer | Pengaturan sekolah (dibuat default bila belum ada) |
+| `PUT` | `/api/v1/settings` | `settings.manage` | Simpan pengaturan sekolah + geofence |
+
+Aksi penting dicatat ke audit log: perubahan status/data/penghapusan akun,
+impor akun, ekspor laporan, perubahan role, pengaturan sekolah, jadwal, kelas,
+mata pelajaran, serta absensi manual.
 
 ---
 

@@ -113,6 +113,32 @@ class RefreshProfile {
   Future<Result<User>> call() => _repository.refreshProfile();
 }
 
+/// Use case: simpan perubahan profil sendiri.
+class UpdateProfile {
+  const UpdateProfile(this._repository);
+
+  final AuthRepository _repository;
+
+  Future<Result<User>> call(ProfileInput input) =>
+      _repository.updateProfile(input);
+}
+
+/// Use case: ganti kata sandi sendiri.
+class ChangePassword {
+  const ChangePassword(this._repository);
+
+  final AuthRepository _repository;
+
+  Future<Result<int>> call({
+    required String currentPassword,
+    required String newPassword,
+  }) =>
+      _repository.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+}
+
 /// Use case: daftar sesi login aktif.
 class GetSessions {
   const GetSessions(this._repository);

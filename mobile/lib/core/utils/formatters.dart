@@ -4,9 +4,21 @@ import 'package:intl/intl.dart';
 class Formatters {
   Formatters._();
 
+  /// Format YYYY-MM-DD (dipakai sebagai parameter tanggal di API).
+  static String isoDate(DateTime value) {
+    final year = value.year.toString().padLeft(4, '0');
+    final month = value.month.toString().padLeft(2, '0');
+    final day = value.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
+  }
+
   /// Contoh (id): "Jumat, 5 Desember 2026".
   static String date(DateTime value, String locale) =>
       _format('EEEE, d MMMM y', value, locale);
+
+  /// Contoh (id): "5 Des 2026".
+  static String shortDate(DateTime value, String locale) =>
+      _format('d MMM y', value, locale);
 
   /// Contoh: "5 Des 2026 • 07:15".
   static String dateTime(DateTime value, String locale) =>

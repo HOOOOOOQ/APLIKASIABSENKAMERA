@@ -6,6 +6,12 @@ import 'package:smart_absen/core/error/failures.dart';
 import 'package:smart_absen/core/error/result.dart';
 import 'package:smart_absen/core/l10n/app_localizations.dart';
 import 'package:smart_absen/core/theme/app_theme.dart';
+import 'package:smart_absen/features/admin/domain/entities/attendance_report.dart';
+import 'package:smart_absen/features/admin/domain/entities/audit_log.dart';
+import 'package:smart_absen/features/admin/domain/entities/dashboard_summary.dart';
+import 'package:smart_absen/features/admin/domain/entities/paginated.dart';
+import 'package:smart_absen/features/admin/domain/entities/user_status_action.dart';
+import 'package:smart_absen/features/admin/domain/repositories/admin_repository.dart';
 import 'package:smart_absen/features/auth/domain/entities/auth_session.dart';
 import 'package:smart_absen/features/auth/domain/entities/user.dart';
 import 'package:smart_absen/features/auth/domain/repositories/auth_repository.dart';
@@ -98,16 +104,28 @@ User buildUser({
   String name = 'Budi Santoso',
   String email = 'budi@sekolah.sch.id',
   UserRole role = UserRole.siswa,
+  UserRole? requestedRole,
   AccountStatus status = AccountStatus.active,
   bool needsOnboarding = false,
+  String? nis,
+  String? classId,
+  String? className,
+  String? phone,
+  DateTime? createdAt,
 }) {
   return User(
     id: id,
     name: name,
     email: email,
     role: role,
+    requestedRole: requestedRole,
     status: status,
     needsOnboarding: needsOnboarding,
+    nis: nis,
+    classId: classId,
+    className: className,
+    phone: phone,
+    createdAt: createdAt,
   );
 }
 
@@ -123,6 +141,12 @@ class FakeAuthRepository implements AuthRepository {
 
   AuthSession? session;
   Failure? failure;
+
+  /// Failure khusus untuk operasi profil (edit profil / ganti kata sandi).
+  Failure? profileFailure;
+  ProfileInput? lastProfileInput;
+  int changePasswordCalls = 0;
+  int revokedSessions = 0;
   int loginCalls = 0;
   int logoutCalls = 0;
   bool logoutAllDevices = false;
@@ -187,6 +211,34 @@ class FakeAuthRepository implements AuthRepository {
       Success(session?.user ?? buildUser());
 
   @override
+  Future<Result<User>> updateProfile(ProfileInput input) async {
+    lastProfileInput = input;
+    final error = profileFailure;
+    if (error != null) return FailureResult(error);
+    return Success(
+      (session?.user ?? buildUser()).copyWith(
+        name: input.name,
+        phone: input.phone,
+        bio: input.bio,
+        birthDate: input.birthDate,
+        address: input.address,
+        avatarUrl: input.avatarUrl,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<int>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    changePasswordCalls++;
+    final error = profileFailure;
+    if (error != null) return FailureResult(error);
+    return Success(revokedSessions);
+  }
+
+  @override
   Future<Result<List<DeviceSession>>> getSessions() async => const Success([]);
 
   @override
@@ -215,7 +267,202 @@ AuthController buildTestController(
     resetPassword: ResetPassword(repository),
     submitOnboarding: SubmitOnboarding(repository),
     refreshProfile: RefreshProfile(repository),
+    updateProfile: UpdateProfile(repository),
+    changePassword: ChangePassword(repository),
     onAuthChanged: onAuthChanged ?? () {},
     minimumSplashDuration: Duration.zero,
   );
+}
+
+/// Controller yang sudah "login" sebagai [user] (lewat bootstrap).
+Future<AuthController> buildLoggedInController(
+  FakeAuthRepository repository,
+  User user,
+) async {
+  repository.session = buildSession(user: user);
+  final controller = buildTestController(repository);
+  await controller.bootstrap();
+  return controller;
+}
+
+/// Catatan pemanggilan perubahan status akun.
+typedef StatusChangeCall = ({
+  String id,
+  UserStatusAction action,
+  String? reason,
+  UserRole? role,
+  String? classId,
+});
+
+/// Repository admin palsu untuk menguji halaman admin.
+class FakeAdminRepository implements AdminRepository {
+  FakeAdminRepository({
+    List<User>? users,
+    List<AuditLog>? auditLogs,
+    List<String>? auditActions,
+    this.report,
+    this.dashboard,
+    this.failure,
+  })  : users = users ?? <User>[],
+        auditLogs = auditLogs ?? <AuditLog>[],
+        auditActions = auditActions ?? <String>[];
+
+  List<User> users;
+  List<AuditLog> auditLogs;
+  List<String> auditActions;
+  AttendanceReport? report;
+  DashboardSummary? dashboard;
+  Failure? failure;
+
+  final List<StatusChangeCall> statusChanges = <StatusChangeCall>[];
+  int getUsersCalls = 0;
+  String? lastStatus;
+  String? lastSearch;
+
+  @override
+  Future<Result<Paginated<User>>> getUsers({
+    int page = 1,
+    int limit = 20,
+    String? role,
+    String? status,
+    String? search,
+  }) async {
+    getUsersCalls++;
+    lastStatus = status;
+    lastSearch = search;
+    final error = failure;
+    if (error != null) return FailureResult(error);
+
+    var items = users;
+    if (status != null) {
+      items = items.where((user) => user.status.value == status).toList();
+    }
+    if (role != null) {
+      items = items.where((user) => user.role.value == role).toList();
+    }
+    if (search != null && search.isNotEmpty) {
+      final keyword = search.toLowerCase();
+      items = items
+          .where(
+            (user) =>
+                user.name.toLowerCase().contains(keyword) ||
+                user.email.toLowerCase().contains(keyword),
+          )
+          .toList();
+    }
+    return Success(
+      Paginated<User>(
+        items: items,
+        page: page,
+        limit: limit,
+        total: items.length,
+        totalPages: 1,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<User>> getUser(String id) async {
+    final error = failure;
+    if (error != null) return FailureResult(error);
+    return Success(users.firstWhere((user) => user.id == id));
+  }
+
+  @override
+  Future<Result<User>> changeUserStatus(
+    String id, {
+    required UserStatusAction action,
+    String? reason,
+    UserRole? role,
+    String? classId,
+    String? title,
+  }) async {
+    statusChanges.add(
+      (
+        id: id,
+        action: action,
+        reason: reason,
+        role: role,
+        classId: classId,
+      ),
+    );
+    final error = failure;
+    if (error != null) return FailureResult(error);
+
+    final index = users.indexWhere((user) => user.id == id);
+    if (index < 0) {
+      return FailureResult(const ServerFailure('Pengguna tidak ditemukan'));
+    }
+    final current = users[index];
+    final updated = current.copyWith(
+      status: switch (action) {
+        UserStatusAction.approve || UserStatusAction.activate =>
+          AccountStatus.active,
+        UserStatusAction.reject => AccountStatus.rejected,
+        UserStatusAction.suspend => AccountStatus.suspended,
+      },
+      role: role ?? current.role,
+      rejectionReason: reason,
+    );
+    users = <User>[...users]..[index] = updated;
+    return Success(updated);
+  }
+
+  @override
+  Future<Result<Paginated<AuditLog>>> getAuditLogs({
+    int page = 1,
+    int limit = 25,
+    String? action,
+    String? targetType,
+    String? from,
+    String? to,
+  }) async {
+    final error = failure;
+    if (error != null) return FailureResult(error);
+    final items = action == null
+        ? auditLogs
+        : auditLogs.where((log) => log.action == action).toList();
+    return Success(
+      Paginated<AuditLog>(
+        items: items,
+        page: page,
+        limit: limit,
+        total: items.length,
+        totalPages: 1,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<List<String>>> getAuditActions() async {
+    final error = failure;
+    if (error != null) return FailureResult(error);
+    return Success(auditActions);
+  }
+
+  @override
+  Future<Result<AttendanceReport>> getAttendanceReport({
+    String? from,
+    String? to,
+    String? classId,
+  }) async {
+    final error = failure;
+    if (error != null) return FailureResult(error);
+    final data = report;
+    if (data == null) {
+      return FailureResult(const ServerFailure('Laporan tidak tersedia'));
+    }
+    return Success(data);
+  }
+
+  @override
+  Future<Result<DashboardSummary>> getDashboard() async {
+    final error = failure;
+    if (error != null) return FailureResult(error);
+    final data = dashboard;
+    if (data == null) {
+      return FailureResult(const ServerFailure('Dashboard tidak tersedia'));
+    }
+    return Success(data);
+  }
 }

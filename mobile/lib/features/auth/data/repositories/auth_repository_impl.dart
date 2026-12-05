@@ -154,6 +154,25 @@ class AuthRepositoryImpl implements AuthRepository {
       });
 
   @override
+  Future<Result<User>> updateProfile(ProfileInput input) => _run(() async {
+        final user = await _remote.updateProfile(input);
+        await _local.cacheUser(user);
+        return user;
+      });
+
+  @override
+  Future<Result<int>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) =>
+      _run(
+        () => _remote.changePassword(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+        ),
+      );
+
+  @override
   Future<Result<List<DeviceSession>>> getSessions() =>
       _run(() => _remote.getSessions());
 

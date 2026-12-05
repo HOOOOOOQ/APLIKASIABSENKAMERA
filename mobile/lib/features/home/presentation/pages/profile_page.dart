@@ -11,6 +11,7 @@ import '../../../../core/widgets/glass_button.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/glass_dialog.dart';
 import '../../../../core/widgets/glass_scaffold.dart';
+import '../../../admin/presentation/providers/admin_providers.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../auth/presentation/utils/role_label.dart';
@@ -24,6 +25,7 @@ class ProfilePage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final user = ref.watch(authControllerProvider.select((s) => s.user));
+    final canOpenAdmin = ref.watch(canOpenAdminProvider);
 
     return GlassScaffold(
       appBar: GlassAppBar(title: l10n.profile, showBackButton: false),
@@ -91,6 +93,20 @@ class ProfilePage extends ConsumerWidget {
             child: Column(
               children: [
                 GlassListTile(
+                  icon: Icons.edit_outlined,
+                  title: l10n.editProfile,
+                  subtitle: l10n.editProfileDesc,
+                  iconColor: AppColors.violet,
+                  onTap: () => context.push('/profile/edit'),
+                ),
+                GlassListTile(
+                  icon: Icons.lock_outline_rounded,
+                  title: l10n.changePassword,
+                  subtitle: l10n.changePasswordDesc,
+                  iconColor: AppColors.pink,
+                  onTap: () => context.push('/profile/password'),
+                ),
+                GlassListTile(
                   icon: Icons.settings_outlined,
                   title: l10n.settings,
                   onTap: () => context.push('/settings'),
@@ -111,6 +127,19 @@ class ProfilePage extends ConsumerWidget {
               ],
             ),
           ),
+          if (canOpenAdmin) ...[
+            const SizedBox(height: 24),
+            GlassCard(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: GlassListTile(
+                icon: Icons.admin_panel_settings_outlined,
+                title: l10n.adminPanel,
+                subtitle: l10n.adminPanelDesc,
+                iconColor: AppColors.mint,
+                onTap: () => context.push('/admin'),
+              ),
+            ),
+          ],
         ],
       ),
     );

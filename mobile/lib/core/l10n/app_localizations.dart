@@ -313,6 +313,112 @@ class AppLocalizations {
       _id ? 'Halaman tidak ditemukan' : 'Page not found';
   String get debugOtp => _id ? 'OTP (debug)' : 'OTP (debug)';
 
+  // ---------------------------------------------------------- Profil & sandi
+  String get editProfile => _id ? 'Edit profil' : 'Edit profile';
+  String get editProfileDesc => _id
+      ? 'Ubah nama, kontak, dan data diri.'
+      : 'Update your name, contact, and personal details.';
+  String get bio => _id ? 'Tentang saya' : 'About me';
+  String get birthDate => _id ? 'Tanggal lahir' : 'Date of birth';
+  String get address => _id ? 'Alamat' : 'Address';
+  String get avatarUrl => _id ? 'URL foto profil' : 'Profile photo URL';
+  String get avatarUrlInvalid => _id ? 'URL tidak valid' : 'Invalid URL';
+  String get pickDate => _id ? 'Pilih tanggal' : 'Pick a date';
+  String get clear => _id ? 'Hapus' : 'Clear';
+  String get nameTooShort =>
+      _id ? 'Minimal 2 karakter' : 'At least 2 characters';
+  String get profileUpdated =>
+      _id ? 'Profil berhasil disimpan' : 'Profile saved';
+  String get changePassword => _id ? 'Ganti kata sandi' : 'Change password';
+  String get changePasswordDesc => _id
+      ? 'Perangkat lain harus login ulang setelah diganti.'
+      : 'Other devices will need to sign in again afterwards.';
+  String get currentPassword => _id ? 'Kata sandi saat ini' : 'Current password';
+  String get currentPasswordHint => _id
+      ? 'Kosongkan bila akun dibuat lewat Google'
+      : 'Leave empty for accounts created with Google';
+  String get passwordChanged =>
+      _id ? 'Kata sandi berhasil diubah' : 'Password changed';
+  String passwordChangedRevoked(int count) => _id
+      ? '$count sesi lain dihentikan'
+      : '$count other sessions were ended';
+
+  // ------------------------------------------------------------------ Admin
+  String get adminPanel => _id ? 'Panel Admin' : 'Admin Panel';
+  String get adminPanelDesc => _id
+      ? 'Kelola akun, laporan, dan aktivitas sekolah.'
+      : 'Manage accounts, reports, and school activity.';
+  String get noAdminAccess => _id ? 'Akses admin tidak tersedia' : 'No admin access';
+  String get noAdminAccessDesc => _id
+      ? 'Akunmu tidak punya permission untuk fitur admin.'
+      : 'Your account has no permission for admin features.';
+  String get schoolOverview => _id ? 'Ringkasan sekolah' : 'School overview';
+  String get totalAccounts => _id ? 'Total akun' : 'Total accounts';
+  String get pendingAccounts => _id ? 'Menunggu verifikasi' : 'Awaiting verification';
+  String get activeClasses => _id ? 'Kelas aktif' : 'Active classes';
+  String get subjects => _id ? 'Mata pelajaran' : 'Subjects';
+  String get users => _id ? 'Pengguna' : 'Users';
+  String get usersDesc => _id
+      ? 'Cari akun, setujui pendaftar, dan atur status.'
+      : 'Search accounts, approve sign-ups, and manage status.';
+  String get reports => _id ? 'Laporan absensi' : 'Attendance reports';
+  String get reportsDesc => _id
+      ? 'Rekap kehadiran per siswa dan per hari.'
+      : 'Attendance recap per student and per day.';
+  String get auditLog => 'Audit log';
+  String get auditLogDesc => _id
+      ? 'Riwayat aktivitas penting di sistem.'
+      : 'History of important system activity.';
+  String get searchUsers => _id ? 'Cari nama atau email' : 'Search name or email';
+  String get allStatuses => _id ? 'Semua' : 'All';
+  String get noUsers => _id ? 'Tidak ada akun' : 'No accounts';
+  String get noUsersDesc => _id
+      ? 'Coba ubah filter atau kata kunci pencarian.'
+      : 'Try changing the filters or search keyword.';
+  String get accountDetail => _id ? 'Detail akun' : 'Account details';
+  String get approve => _id ? 'Setujui' : 'Approve';
+  String get reject => _id ? 'Tolak' : 'Reject';
+  String get suspend => _id ? 'Tangguhkan' : 'Suspend';
+  String get activate => _id ? 'Aktifkan' : 'Activate';
+  String get reason => _id ? 'Alasan' : 'Reason';
+  String get reasonRequired => _id ? 'Alasan wajib diisi' : 'A reason is required';
+  String get approveTitle => _id ? 'Setujui akun' : 'Approve account';
+  String get approveRoleHint => _id
+      ? 'Pilih peran yang diberikan ke akun ini.'
+      : 'Choose the role granted to this account.';
+  String get userStatusUpdated =>
+      _id ? 'Status akun diperbarui' : 'Account status updated';
+  String get registeredAt => _id ? 'Terdaftar' : 'Registered';
+  String get lastLogin => _id ? 'Login terakhir' : 'Last login';
+  String get never => _id ? 'Belum pernah' : 'Never';
+  String get previous => _id ? 'Sebelumnya' : 'Previous';
+  String get nextPage => _id ? 'Berikutnya' : 'Next';
+  String pageOf(int page, int total) =>
+      _id ? 'Hal. $page dari $total' : 'Page $page of $total';
+  String get allActions => _id ? 'Semua aksi' : 'All actions';
+  String get noAuditLogs => _id ? 'Belum ada aktivitas' : 'No activity yet';
+  String get noAuditLogsDesc => _id
+      ? 'Aktivitas penting akan tercatat di sini.'
+      : 'Important activity will be recorded here.';
+  String get byActor => _id ? 'Oleh' : 'By';
+  String get systemActor => _id ? 'Sistem' : 'System';
+  String get fromDate => _id ? 'Dari' : 'From';
+  String get toDate => _id ? 'Sampai' : 'To';
+  String get attendanceRate => _id ? 'Tingkat kehadiran' : 'Attendance rate';
+  String get totalRecords => _id ? 'Total catatan' : 'Total records';
+  String get students => _id ? 'Siswa' : 'Students';
+  String get dailyRecap => _id ? 'Rekap harian' : 'Daily recap';
+  String get studentRecap => _id ? 'Rekap per siswa' : 'Per-student recap';
+  String get noReport => _id ? 'Belum ada data' : 'No data yet';
+  String get noReportDesc => _id
+      ? 'Tidak ada catatan absensi pada rentang ini.'
+      : 'There are no attendance records in this range.';
+  String get statusPresent => _id ? 'Hadir' : 'Present';
+  String get statusLate => _id ? 'Terlambat' : 'Late';
+  String get statusLeave => _id ? 'Izin' : 'Leave';
+  String get statusSick => _id ? 'Sakit' : 'Sick';
+  String get statusAbsent => _id ? 'Alpa' : 'Absent';
+
   // ---------------------------------------------------------- Mascot bubble
   String get mascotGreeting =>
       _id ? 'Halo! Siap absen hari ini?' : 'Hi! Ready to check in today?';

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/theme/glass_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/glass_app_bar.dart';
 import '../../../../core/widgets/glass_card.dart';
@@ -10,6 +11,7 @@ import '../../../../core/widgets/glass_scaffold.dart';
 import '../../../../core/widgets/manga_panel.dart';
 import '../../../../core/widgets/mascot_widget.dart';
 import '../../../../core/widgets/speech_bubble.dart';
+import '../../../admin/presentation/providers/admin_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 
 /// Beranda — pada Fase 1 menampilkan ringkasan status & info fase.
@@ -21,6 +23,7 @@ class HomePage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final user = ref.watch(authControllerProvider.select((s) => s.user));
+    final canOpenAdmin = ref.watch(canOpenAdminProvider);
     final locale = Localizations.localeOf(context).languageCode;
 
     final hour = DateTime.now().hour;
@@ -105,6 +108,46 @@ class HomePage extends ConsumerWidget {
               ],
             ),
           ),
+          if (canOpenAdmin) ...[
+            const SizedBox(height: 16),
+            GlassCard(
+              padding: const EdgeInsets.all(16),
+              onTap: () => context.push('/admin'),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: GlassTheme.of(context).accentGradient,
+                    ),
+                    child: const Icon(
+                      Icons.admin_panel_settings_outlined,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.adminPanel,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        Text(
+                          l10n.adminPanelDesc,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           MangaPanel(
             caption: 'FASE 1',

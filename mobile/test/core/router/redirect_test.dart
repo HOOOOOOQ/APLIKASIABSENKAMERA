@@ -198,5 +198,57 @@ void main() {
         '/',
       );
     });
+
+    test('halaman admin hanya untuk role dengan permission', () {
+      String? redirectFor(User user, String location) => resolveRedirect(
+            auth: stateFor(user),
+            lock: unlocked,
+            hasSeenOnboarding: true,
+            location: location,
+          );
+
+      final siswa = buildUser();
+      final guru = buildUser(role: UserRole.guruMapel);
+      final tu = buildUser(role: UserRole.stafTu);
+      final admin = buildUser(role: UserRole.superAdmin);
+
+      // Siswa tidak boleh membuka halaman admin sama sekali.
+      expect(redirectFor(siswa, '/admin'), '/');
+      expect(redirectFor(siswa, '/admin/users'), '/');
+      expect(redirectFor(siswa, '/admin/reports'), '/');
+
+      // Guru mapel hanya boleh membuka laporan.
+      expect(redirectFor(guru, '/admin'), isNull);
+      expect(redirectFor(guru, '/admin/reports'), isNull);
+      expect(redirectFor(guru, '/admin/users'), '/');
+      expect(redirectFor(guru, '/admin/audit-logs'), '/');
+
+      // Staf TU boleh pengguna & laporan, tetapi bukan audit log.
+      expect(redirectFor(tu, '/admin/users'), isNull);
+      expect(redirectFor(tu, '/admin/audit-logs'), '/');
+
+      // Super admin boleh semuanya.
+      expect(redirectFor(admin, '/admin'), isNull);
+      expect(redirectFor(admin, '/admin/users'), isNull);
+      expect(redirectFor(admin, '/admin/reports'), isNull);
+      expect(redirectFor(admin, '/admin/audit-logs'), isNull);
+    });
+
+    test('canAccessAdminLocation memeriksa permission per rute', () {
+      expect(canAccessAdminLocation(UserRole.siswa, '/admin'), isFalse);
+      expect(canAccessAdminLocation(UserRole.superAdmin, '/admin'), isTrue);
+      expect(
+        canAccessAdminLocation(UserRole.waliKelas, '/admin/users'),
+        isTrue,
+      );
+      expect(
+        canAccessAdminLocation(UserRole.waliKelas, '/admin/audit-logs'),
+        isFalse,
+      );
+      expect(
+        canAccessAdminLocation(UserRole.kepalaSekolah, '/admin/audit-logs'),
+        isTrue,
+      );
+    });
   });
 }

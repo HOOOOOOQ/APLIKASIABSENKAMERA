@@ -65,6 +65,12 @@ final submitOnboardingProvider = Provider<SubmitOnboarding>(
 final refreshProfileProvider = Provider<RefreshProfile>(
   (ref) => RefreshProfile(ref.watch(authRepositoryProvider)),
 );
+final updateProfileProvider = Provider<UpdateProfile>(
+  (ref) => UpdateProfile(ref.watch(authRepositoryProvider)),
+);
+final changePasswordProvider = Provider<ChangePassword>(
+  (ref) => ChangePassword(ref.watch(authRepositoryProvider)),
+);
 final getSessionsProvider = Provider<GetSessions>(
   (ref) => GetSessions(ref.watch(authRepositoryProvider)),
 );
@@ -86,6 +92,8 @@ final authControllerProvider =
     resetPassword: ref.watch(resetPasswordProvider),
     submitOnboarding: ref.watch(submitOnboardingProvider),
     refreshProfile: ref.watch(refreshProfileProvider),
+    updateProfile: ref.watch(updateProfileProvider),
+    changePassword: ref.watch(changePasswordProvider),
     onAuthChanged: ref.read(routerRefreshProvider).refresh,
   );
 
