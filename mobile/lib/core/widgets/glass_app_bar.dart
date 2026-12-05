@@ -17,6 +17,10 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.bottom,
   });
 
+  /// Tebal garis tepi bawah. Ikut dihitung dalam [preferredSize] supaya isi
+  /// app bar tidak overflow 1 px (garis border memakan ruang di dalam slot).
+  static const double _borderWidth = 1.0;
+
   final String title;
   final String? subtitle;
   final List<Widget>? actions;
@@ -25,8 +29,9 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
 
   @override
-  Size get preferredSize =>
-      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
+  Size get preferredSize => Size.fromHeight(
+        kToolbarHeight + (bottom?.preferredSize.height ?? 0) + _borderWidth,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +67,9 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
               end: Alignment.bottomCenter,
               colors: [glass.glassColorStrong, glass.glassColor],
             ),
-            border: Border(bottom: BorderSide(color: glass.borderColor)),
+            border: Border(
+              bottom: BorderSide(color: glass.borderColor, width: _borderWidth),
+            ),
           ),
           child: SafeArea(
             bottom: false,
