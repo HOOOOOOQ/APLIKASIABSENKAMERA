@@ -25,7 +25,10 @@ dependencies:
   dio: ^5.7.0
 
   # Penyimpanan lokal
-  flutter_secure_storage: ^9.2.2 # token JWT, PIN kunci aplikasi
+  # v11: penyimpanan Android berbasis Tink (minSdk 24). share_plus 13.x
+  # memakai win32 6.x yang tidak cocok dengan flutter_secure_storage 9.x,
+  # jadi versi ini dinaikkan. Kode hanya memakai read/write/delete bawaan.
+  flutter_secure_storage: ^11.2.0 # token JWT, PIN kunci aplikasi
   shared_preferences: ^2.3.3 # preferensi tema/bahasa/onboarding
   crypto: ^3.0.6 # hash PIN
 
