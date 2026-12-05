@@ -54,13 +54,27 @@ void main() {
     return admin;
   }
 
+  /// Menggulir chip filter sampai [action] terlihat, lalu mengetuknya.
+  ///
+  /// Chip filter berada di ListView horizontal: pada layar uji, font uji
+  /// membuat chip jauh lebih lebar sehingga sebagian bisa berada di luar
+  /// area terlihat. Finder bawaan hanya mencari widget yang terlihat, jadi
+  /// pencarian awal memakai `skipOffstage: false`.
+  Future<void> tapActionChip(WidgetTester tester, String action) async {
+    await tester.ensureVisible(find.text(action, skipOffstage: false).first);
+    await tester.pump();
+    await tester.tap(find.text(action).first);
+    await tester.pump();
+    await tester.pump();
+  }
+
   testWidgets('menampilkan audit log beserta filter action', (tester) async {
     usePhoneViewport(tester);
     await pumpLogs(tester);
 
     // Action muncul di chip filter dan di judul entri.
-    expect(find.text('user.approve'), findsNWidgets(2));
-    expect(find.text('schedule.create'), findsNWidgets(2));
+    expect(find.text('user.approve', skipOffstage: false), findsNWidgets(2));
+    expect(find.text('schedule.create', skipOffstage: false), findsNWidgets(2));
     expect(find.text('siti@sekolah.sch.id'), findsOneWidget);
     expect(find.textContaining('Staf TU'), findsOneWidget);
 
@@ -71,13 +85,11 @@ void main() {
     usePhoneViewport(tester);
     await pumpLogs(tester);
 
-    await tester.tap(find.text('user.approve').first);
-    await tester.pump();
-    await tester.pump();
+    await tapActionChip(tester, 'user.approve');
 
     // Hanya chip filter yang tersisa untuk action lain.
-    expect(find.text('user.approve'), findsNWidgets(2));
-    expect(find.text('schedule.create'), findsOneWidget);
+    expect(find.text('user.approve', skipOffstage: false), findsNWidgets(2));
+    expect(find.text('schedule.create', skipOffstage: false), findsOneWidget);
     expect(find.text('siti@sekolah.sch.id'), findsOneWidget);
 
     await finishTestApp(tester);

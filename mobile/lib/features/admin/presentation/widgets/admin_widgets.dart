@@ -115,19 +115,24 @@ class PaginationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Row(
+    // OverflowBar: tombol dan label berjajar dalam satu baris bila muat,
+    // lalu otomatis ditumpuk ke bawah (tanpa overflow) bila ruangnya sempit,
+    // misalnya pada layar kecil atau saat ukuran teks diperbesar.
+    return OverflowBar(
+      alignment: MainAxisAlignment.spaceBetween,
+      overflowAlignment: OverflowBarAlignment.center,
+      spacing: 8,
+      overflowSpacing: 4,
       children: [
         TextButton.icon(
           onPressed: onPrevious,
           icon: const Icon(Icons.chevron_left_rounded),
           label: Text(l10n.previous),
         ),
-        Expanded(
-          child: Text(
-            l10n.pageOf(page, totalPages),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+        Text(
+          l10n.pageOf(page, totalPages),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
         ),
         TextButton.icon(
           onPressed: onNext,

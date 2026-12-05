@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_absen/core/error/failures.dart';
 import 'package:smart_absen/core/widgets/glass_text_field.dart';
@@ -46,8 +47,18 @@ void main() {
     await tester.enterText(find.byType(GlassTextField).at(2), 'lain');
     await tapSave(tester);
 
-    expect(find.text('Minimal 8 karakter'), findsOneWidget);
-    expect(find.text('Konfirmasi kata sandi tidak sama'), findsOneWidget);
+    // "Minimal 8 karakter" juga dipakai sebagai hint field kata sandi baru,
+    // jadi error diperiksa lewat state FormField (bukan find.text).
+    final newPassword = tester.state<FormFieldState<String>>(
+      find.byType(TextFormField).at(1),
+    );
+    final confirmPassword = tester.state<FormFieldState<String>>(
+      find.byType(TextFormField).at(2),
+    );
+    expect(newPassword.hasError, isTrue);
+    expect(newPassword.errorText, 'Minimal 8 karakter');
+    expect(confirmPassword.hasError, isTrue);
+    expect(confirmPassword.errorText, 'Konfirmasi kata sandi tidak sama');
     expect(repository.changePasswordCalls, 0);
 
     await finishTestApp(tester);

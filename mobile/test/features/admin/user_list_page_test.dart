@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_absen/core/error/failures.dart';
 import 'package:smart_absen/core/widgets/glass_text_field.dart';
@@ -69,6 +70,27 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
+  /// Menggulir sheet sampai [label] masuk area terlihat.
+  ///
+  /// Isi sheet berupa ListView. Pada layar uji, font uji membuat teks jauh
+  /// lebih lebar sehingga tombol bisa berada di luar area terlihat. Finder
+  /// bawaan (`skipOffstage: true`) hanya mencari widget yang terlihat, jadi
+  /// pencarian awal memakai `skipOffstage: false`.
+  Future<void> scrollTo(WidgetTester tester, String label) async {
+    final anywhere = find.text(label, skipOffstage: false);
+    if (anywhere.evaluate().isNotEmpty) {
+      await tester.ensureVisible(anywhere);
+    } else {
+      // Belum dibangun (di luar cache ListView): gulir bertahap.
+      await tester.scrollUntilVisible(
+        find.text(label),
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+    }
+    await tester.pump();
+  }
+
   testWidgets('menampilkan daftar akun dan memfilter berdasarkan status',
       (tester) async {
     usePhoneViewport(tester);
@@ -98,8 +120,7 @@ void main() {
     await openSheet(tester, 'Siti Aminah');
     expect(find.text('Detail akun'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Setujui'));
-    await tester.pump();
+    await scrollTo(tester, 'Setujui');
     await tester.tap(find.text('Setujui'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -121,21 +142,23 @@ void main() {
 
     await openSheet(tester, 'Siti Aminah');
 
-    await tester.ensureVisible(find.text('Tolak'));
-    await tester.pump();
+    await scrollTo(tester, 'Tolak');
     await tester.tap(find.text('Tolak'));
     await tester.pump();
 
+    // Pesan error muncul di bawah field alasan, jadi di atas tombol yang
+    // baru saja diketuk: gulir dulu supaya terlihat.
+    await scrollTo(tester, 'Alasan wajib diisi');
     expect(find.text('Alasan wajib diisi'), findsOneWidget);
     expect(admin.statusChanges, isEmpty);
 
+    await scrollTo(tester, 'Alasan');
     await tester.enterText(
       find.widgetWithText(GlassTextField, 'Alasan'),
       'Data NIS tidak valid',
     );
     await tester.pump();
-    await tester.ensureVisible(find.text('Tolak'));
-    await tester.pump();
+    await scrollTo(tester, 'Tolak');
     await tester.tap(find.text('Tolak'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -154,13 +177,13 @@ void main() {
 
     await openSheet(tester, 'Andi Pratama');
 
+    await scrollTo(tester, 'Alasan');
     await tester.enterText(
       find.widgetWithText(GlassTextField, 'Alasan'),
       'Pelanggaran aturan sekolah',
     );
     await tester.pump();
-    await tester.ensureVisible(find.text('Tangguhkan'));
-    await tester.pump();
+    await scrollTo(tester, 'Tangguhkan');
     await tester.tap(find.text('Tangguhkan'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

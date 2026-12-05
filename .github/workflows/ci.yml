@@ -66,23 +66,9 @@ jobs:
           path: mobile/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
-      # Menyimpan output ke ringkasan job & tab Checks supaya mudah dibaca
-      # tanpa harus mengunduh log.
+      # Menyimpan ringkasan kegagalan ke ringkasan job & tab Checks supaya
+      # mudah dibaca tanpa harus mengunduh log.
       - name: Ringkasan kegagalan
-        if: failure()
-        run: |
-          {
-            echo "## flutter analyze"
-            echo '```text'
-            tail -n 300 analyze.log 2>/dev/null || echo '(tidak ada output)'
-            echo '```'
-            echo "## flutter test"
-            echo '```text'
-            tail -n 300 test.log 2>/dev/null || echo '(tidak ada output)'
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Simpan output ke Checks
         if: failure()
         uses: actions/github-script@v8
         with:
@@ -92,13 +78,49 @@ jobs:
             const root = process.env.GITHUB_WORKSPACE;
             const read = (file) => {
               try {
-                return fs.readFileSync(path.join(root, 'mobile', file), 'utf8').slice(-60000);
+                return fs.readFileSync(path.join(root, 'mobile', file), 'utf8');
               } catch (error) {
                 return '(tidak ada output)';
               }
             };
-            const text = `## flutter analyze\n\n\`\`\`text\n${read('analyze.log')}\n\`\`\`\n\n` +
-                         `## flutter test\n\n\`\`\`text\n${read('test.log')}\n\`\`\``;
+            // Reporter GitHub mengelompokkan setiap test yang gagal dalam
+            // "::group::❌ <file>: <nama> (failed)". Ringkasan ini mengambil
+            // header tiap test yang gagal + 40 baris pertama output-nya,
+            // sehingga semua kegagalan muat di batas 64 KiB tab Checks
+            // (tail log mentah terpotong dan menyembunyikan kegagalan awal).
+            const summarize = (log) => {
+              const blocks = [];
+              let current = null;
+              for (const line of log.split('\n')) {
+                if (line.startsWith('::group::❌')) {
+                  current = {
+                    header: line.slice('::group::❌ '.length),
+                    lines: [],
+                  };
+                  blocks.push(current);
+                } else if (line.startsWith('::endgroup::')) {
+                  current = null;
+                } else if (current !== null) {
+                  current.lines.push(line);
+                }
+              }
+              if (blocks.length === 0) {
+                return '(tidak ada test yang gagal)\n\n```text\n' + log.slice(-20000) + '\n```';
+              }
+              const parts = blocks.map((block) =>
+                '### ❌ ' + block.header + '\n\n```text\n' +
+                block.lines.slice(0, 40).join('\n') + '\n```');
+              parts.push('### Akhir log\n\n```text\n' + log.slice(-1500) + '\n```');
+              return parts.join('\n\n');
+            };
+            const analyze = read('analyze.log');
+            const test = read('test.log');
+            const failed = (test.match(/^::group::❌/gm) || []).length;
+            const text =
+              '## flutter analyze\n\n```text\n' + analyze.slice(-8000) + '\n```\n\n' +
+              '## flutter test — ' + failed + ' test gagal\n\n' + summarize(test);
+            const limited = text.length > 60000 ? text.slice(0, 60000) + '\n\n(dipotong)' : text;
+            await core.summary.addRaw(limited).write();
             await github.rest.checks.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -107,9 +129,9 @@ jobs:
               status: 'completed',
               conclusion: 'failure',
               output: {
-                title: 'Output lengkap analyze & test',
-                summary: 'Lihat kolom "text" untuk output lengkap.',
-                text,
+                title: failed + ' test gagal',
+                summary: 'Lihat kolom "text" untuk ringkasan tiap test yang gagal.',
+                text: limited,
               },
             });
 
