@@ -167,9 +167,11 @@ const ROLE_PERMISSIONS = Object.freeze({
     P.ATTENDANCE_READ_CLASS,
   ],
 
-  siswa: [P.ATTENDANCE_READ_OWN, P.LEAVE_REQUEST],
+  // Siswa & orang tua hanya boleh melihat jadwal kelasnya/anaknya (dibatasi
+  // oleh utils/scope.js), bukan data sekolah.
+  siswa: [P.ATTENDANCE_READ_OWN, P.LEAVE_REQUEST, P.SCHEDULES_READ],
 
-  orang_tua: [P.ATTENDANCE_READ_OWN, P.LEAVE_REQUEST],
+  orang_tua: [P.ATTENDANCE_READ_OWN, P.LEAVE_REQUEST, P.SCHEDULES_READ],
 });
 
 /** Label role untuk tampilan UI & dokumen. */

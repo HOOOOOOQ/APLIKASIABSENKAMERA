@@ -89,6 +89,8 @@ test('role siswa & orang tua hanya boleh melihat absensi sendiri', () => {
     assert.ok(!permissions.includes(PERMISSIONS.ATTENDANCE_READ_ALL));
     assert.ok(!permissions.includes(PERMISSIONS.USERS_READ));
     assert.ok(!permissions.includes(PERMISSIONS.AUDIT_READ));
+    // Jadwal tetap boleh dilihat (dibatasi ke kelasnya/anaknya oleh server).
+    assert.ok(permissions.includes(PERMISSIONS.SCHEDULES_READ));
   }
 });
 

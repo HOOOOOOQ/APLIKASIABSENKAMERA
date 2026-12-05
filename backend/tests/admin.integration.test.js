@@ -11,6 +11,15 @@ require('./setup');
 process.env.RATE_LIMIT_MAX = process.env.RATE_LIMIT_MAX || '10000';
 process.env.AUTH_RATE_LIMIT_MAX = process.env.AUTH_RATE_LIMIT_MAX || '1000';
 
+// `node --test` menjalankan setiap file di proses terpisah secara paralel.
+// Pakai database sendiri supaya dropDatabase() tidak menghapus data milik
+// file test integrasi lain (auth.integration.test.js).
+if (process.env.MONGODB_URI) {
+  const uri = new URL(process.env.MONGODB_URI);
+  uri.pathname = '/smartabsen_test_admin';
+  process.env.MONGODB_URI = uri.toString();
+}
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
@@ -62,10 +71,15 @@ async function createUser({
 
 const auth = (user) => `Bearer ${signAccessToken({ sub: user._id.toString(), role: user.role })}`;
 
-function binaryBody(res) {
-  if (Buffer.isBuffer(res.body)) return res.body;
-  if (res.body && res.body.type === 'Buffer') return Buffer.from(res.body.data);
-  return Buffer.from(res.text || '');
+/** Parser biner untuk supertest (default-nya memotong body non-JSON). */
+function binaryParser(res, callback) {
+  const chunks = [];
+  res.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+  res.on('end', () => callback(null, Buffer.concat(chunks)));
+}
+
+function getBinary(url, token) {
+  return request(app).get(url).set('Authorization', token).buffer(true).parse(binaryParser);
 }
 
 async function readSheet(buffer, sheetName) {
@@ -113,7 +127,7 @@ test(
 
     // Daftar role hanya untuk pengguna terautentikasi.
     const roles = await request(app).get(`${API}/roles`).set('Authorization', auth(admin));
-    assert.equal(roles.status, 200);
+    assert.equal(roles.status, 200, JSON.stringify(roles.body));
     assert.equal(roles.body.data.roles.length, ROLES.length);
     assert.ok(roles.body.data.roles.every((role) => Array.isArray(role.permissions)));
 
@@ -758,12 +772,15 @@ test(
     assert.equal(badTime.status, 400);
 
     const asGuru = await request(app).get(`${API}/schedules`).set('Authorization', auth(guru));
+    assert.equal(asGuru.status, 200, JSON.stringify(asGuru.body));
     assert.equal(asGuru.body.data.schedules.length, 1);
 
     const asSiswaA = await request(app).get(`${API}/schedules`).set('Authorization', auth(siswaA));
+    assert.equal(asSiswaA.status, 200, JSON.stringify(asSiswaA.body));
     assert.equal(asSiswaA.body.data.schedules.length, 1);
 
     const asSiswaB = await request(app).get(`${API}/schedules`).set('Authorization', auth(siswaB));
+    assert.equal(asSiswaB.status, 200, JSON.stringify(asSiswaB.body));
     assert.equal(asSiswaB.body.data.schedules.length, 0);
 
     const patchedSchedule = await request(app)
@@ -964,22 +981,24 @@ test(
     assert.equal(invalidRange.body.error.code, 'INVALID_RANGE');
 
     // 4. Ekspor Excel
-    const xlsx = await request(app)
-      .get(`${API}/reports/attendance/export?format=xlsx&from=${date}&to=${date}`)
-      .set('Authorization', auth(wali));
+    const xlsx = await getBinary(
+      `${API}/reports/attendance/export?format=xlsx&from=${date}&to=${date}`,
+      auth(wali),
+    );
     assert.equal(xlsx.status, 200);
     assert.match(xlsx.headers['content-type'], /spreadsheetml/);
-    const sheet = await readSheet(binaryBody(xlsx), 'Rekap Siswa');
+    const sheet = await readSheet(xlsx.body, 'Rekap Siswa');
     assert.equal(sheet.rowCount, 3); // header + 2 siswa
     assert.equal(sheet.getRow(1).getCell(2).value, 'Nama');
 
     // 5. Ekspor PDF
-    const pdf = await request(app)
-      .get(`${API}/reports/attendance/export?format=pdf&from=${date}&to=${date}`)
-      .set('Authorization', auth(admin));
+    const pdf = await getBinary(
+      `${API}/reports/attendance/export?format=pdf&from=${date}&to=${date}`,
+      auth(admin),
+    );
     assert.equal(pdf.status, 200);
     assert.equal(pdf.headers['content-type'], 'application/pdf');
-    assert.equal(binaryBody(pdf).subarray(0, 5).toString(), '%PDF-');
+    assert.equal(pdf.body.subarray(0, 5).toString(), '%PDF-');
 
     const exportBySiswa = await request(app)
       .get(`${API}/reports/attendance/export`)
@@ -1029,12 +1048,10 @@ test(
     await Class.create({ name: 'X IPA 1', level: 'X', major: 'IPA' });
 
     // 1. Template
-    const template = await request(app)
-      .get(`${API}/users/import/template`)
-      .set('Authorization', auth(admin));
+    const template = await getBinary(`${API}/users/import/template`, auth(admin));
     assert.equal(template.status, 200);
     assert.match(template.headers['content-type'], /spreadsheetml/);
-    const templateSheet = await readSheet(binaryBody(template));
+    const templateSheet = await readSheet(template.body);
     const headers = [];
     templateSheet.getRow(1).eachCell((cell) => headers.push(cell.value));
     assert.deepEqual(headers, [
@@ -1139,12 +1156,10 @@ test(
     assert.equal(reimport.body.data.created, 0);
 
     // 4. Ekspor
-    const exported = await request(app)
-      .get(`${API}/users/export?role=siswa`)
-      .set('Authorization', auth(admin));
+    const exported = await getBinary(`${API}/users/export?role=siswa`, auth(admin));
     assert.equal(exported.status, 200);
     assert.match(exported.headers['content-type'], /spreadsheetml/);
-    const exportSheet = await readSheet(binaryBody(exported), 'Pengguna');
+    const exportSheet = await readSheet(exported.body, 'Pengguna');
     assert.equal(exportSheet.rowCount, 4); // header + 3 siswa (Budi, Siti, Siswa)
     const names = [2, 3, 4].map((row) => exportSheet.getRow(row).getCell(1).value).sort();
     assert.deepEqual(names, ['Budi Santoso Update', 'Siswa', 'Siti Aminah']);
