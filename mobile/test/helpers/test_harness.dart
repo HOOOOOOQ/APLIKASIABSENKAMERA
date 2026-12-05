@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,10 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_absen/core/error/failures.dart';
 import 'package:smart_absen/core/error/result.dart';
 import 'package:smart_absen/core/l10n/app_localizations.dart';
+import 'package:smart_absen/core/platform/file_gateway.dart';
 import 'package:smart_absen/core/theme/app_theme.dart';
 import 'package:smart_absen/features/admin/domain/entities/attendance_report.dart';
 import 'package:smart_absen/features/admin/domain/entities/audit_log.dart';
 import 'package:smart_absen/features/admin/domain/entities/dashboard_summary.dart';
+import 'package:smart_absen/features/admin/domain/entities/export_file.dart';
+import 'package:smart_absen/features/admin/domain/entities/import_summary.dart';
 import 'package:smart_absen/features/admin/domain/entities/paginated.dart';
 import 'package:smart_absen/features/admin/domain/entities/user_status_action.dart';
 import 'package:smart_absen/features/admin/domain/repositories/admin_repository.dart';
@@ -464,5 +469,121 @@ class FakeAdminRepository implements AdminRepository {
       return FailureResult(const ServerFailure('Dashboard tidak tersedia'));
     }
     return Success(data);
+  }
+
+  // ------------------------------------------------------ Impor/ekspor Excel
+  ExportFile? exportFile;
+  ImportSummary? importSummary;
+  int importCalls = 0;
+  String? lastImportFileName;
+  Uint8List? lastImportBytes;
+  String? lastExportRole;
+  String? lastExportStatus;
+  String? lastExportSearch;
+  String? lastExportFormat;
+  String? lastExportFrom;
+  String? lastExportTo;
+
+  ExportFile _exportFile(String fallbackName) =>
+      exportFile ??
+      ExportFile(
+        name: fallbackName,
+        bytes: Uint8List.fromList(const <int>[80, 75, 3, 4]),
+        mimeType: PlatformFileGateway.xlsxMime,
+      );
+
+  @override
+  Future<Result<ExportFile>> exportUsers({
+    String? role,
+    String? status,
+    String? search,
+  }) async {
+    lastExportRole = role;
+    lastExportStatus = status;
+    lastExportSearch = search;
+    final error = failure;
+    if (error != null) return FailureResult(error);
+    return Success(_exportFile('pengguna.xlsx'));
+  }
+
+  @override
+  Future<Result<ExportFile>> downloadUserImportTemplate() async {
+    final error = failure;
+    if (error != null) return FailureResult(error);
+    return Success(_exportFile('template-impor-pengguna.xlsx'));
+  }
+
+  @override
+  Future<Result<ImportSummary>> importUsers({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    importCalls++;
+    lastImportBytes = bytes;
+    lastImportFileName = fileName;
+    final error = failure;
+    if (error != null) return FailureResult(error);
+    return Success(
+      importSummary ??
+          const ImportSummary(
+            total: 1,
+            created: 1,
+            updated: 0,
+            failed: 0,
+          ),
+    );
+  }
+
+  @override
+  Future<Result<ExportFile>> exportAttendanceReport({
+    String? from,
+    String? to,
+    String? classId,
+    String format = 'xlsx',
+  }) async {
+    lastExportFrom = from;
+    lastExportTo = to;
+    lastExportFormat = format;
+    final error = failure;
+    if (error != null) return FailureResult(error);
+    return Success(_exportFile('laporan-absensi.$format'));
+  }
+}
+
+/// Gerbang file palsu untuk menguji impor/ekspor tanpa plugin.
+class FakeFileGateway implements FileGateway {
+  FakeFileGateway({this.picked});
+
+  /// File yang "dipilih" pengguna; `null` berarti dialog dibatalkan.
+  PickedSpreadsheet? picked;
+
+  /// Bila diisi, setiap pemanggilan melempar error ini.
+  Object? error;
+
+  /// Hasil lembar berbagi: `true` = pengguna memilih tujuan, `false` = ditutup.
+  bool shareResult = true;
+
+  final List<({String name, Uint8List bytes, String? mimeType})> shared =
+      <({String name, Uint8List bytes, String? mimeType})>[];
+  int pickCalls = 0;
+
+  @override
+  Future<PickedSpreadsheet?> pickSpreadsheet() async {
+    pickCalls++;
+    final failure = error;
+    if (failure != null) throw failure;
+    return picked;
+  }
+
+  @override
+  Future<bool> share({
+    required String name,
+    required Uint8List bytes,
+    String? mimeType,
+  }) async {
+    shared.add((name: name, bytes: bytes, mimeType: mimeType));
+    final failure = error;
+    if (failure != null) throw failure;
+    return shareResult;
   }
 }

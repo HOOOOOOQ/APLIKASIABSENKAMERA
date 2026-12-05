@@ -31,7 +31,21 @@ Catatan Fase 2:
   aktifkan), laporan absensi, dan audit log. Kartu panel hanya muncul untuk role
   yang punya permission untuk salah satu menu tersebut.
 - **Impor/ekspor Excel** tersedia sebagai endpoint API (lihat tabel endpoint)
-  dan sudah diuji; tombolnya di aplikasi mobile belum ada.
+  dan sudah punya tombol di aplikasi: menu **Menu Excel** di halaman daftar
+  akun (ekspor mengikuti filter yang sedang aktif, impor, unduh template) dan
+  menu **Ekspor laporan** di halaman laporan (Excel atau PDF). File hasil
+  unduhan disimpan lewat lembar berbagi sistem (`share_plus`), sedangkan file
+  impor dipilih lewat Storage Access Framework (`file_selector`). Tombol hanya
+  muncul bila role punya permission `users.export`, `users.import`, atau
+  `reports.export`.
+- **Fail closed laporan**: bila matriks permission di database gagal dimuat,
+  endpoint laporan menolak akses (`403`) alih-alih memakai matriks konstanta
+  yang bisa lebih longgar daripada ketetapan admin.
+- **Test paritas RBAC**: `backend/tests/rbacParity.test.js` mem-parse
+  `permissions.dart` dan `user.dart` di mobile lalu membandingkannya dengan
+  konstanta backend (daftar role, daftar permission, matriks role → permission,
+  permission tingkat admin, role onboarding, role guru), sehingga keduanya
+  tidak bisa berbeda diam-diam.
 - **Edit profil & ganti kata sandi** lewat `PUT /users/me` dan
   `PUT /users/me/password`, dapat diakses dari halaman Profil.
 

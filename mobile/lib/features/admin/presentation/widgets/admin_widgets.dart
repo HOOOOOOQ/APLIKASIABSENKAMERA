@@ -143,3 +143,71 @@ class PaginationBar extends StatelessWidget {
     );
   }
 }
+
+/// Satu butir menu di [AdminMenuButton].
+class AdminMenuItem {
+  const AdminMenuItem({
+    required this.value,
+    required this.icon,
+    required this.label,
+  });
+
+  final String value;
+  final IconData icon;
+  final String label;
+}
+
+/// Tombol menu di app bar halaman admin (mis. impor/ekspor Excel).
+class AdminMenuButton extends StatelessWidget {
+  const AdminMenuButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.items,
+    required this.onSelected,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final List<AdminMenuItem> items;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      icon: Icon(icon),
+      tooltip: tooltip,
+      onSelected: onSelected,
+      itemBuilder: (context) => [
+        for (final item in items)
+          PopupMenuItem<String>(
+            value: item.value,
+            child: Row(
+              children: [
+                Icon(item.icon, size: 20),
+                const SizedBox(width: 12),
+                Text(item.label),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Indikator kecil di app bar saat proses impor/ekspor sedang berjalan.
+class AdminBusyIndicator extends StatelessWidget {
+  const AdminBusyIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 14),
+      child: SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(strokeWidth: 2.2),
+      ),
+    );
+  }
+}

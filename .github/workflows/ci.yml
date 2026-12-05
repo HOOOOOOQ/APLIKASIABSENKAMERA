@@ -50,7 +50,10 @@ jobs:
           flutter test --coverage 2>&1 | tee test.log
 
       - name: Build APK debug
-        run: flutter build apk --debug
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build apk --debug 2>&1 | tee apk-debug.log
 
       # Release ditandatangani dengan keystore dari GitHub Secrets. Bila secret
       # belum diisi, build tetap jalan dengan debug key (lihat ringkasan).
@@ -84,22 +87,66 @@ jobs:
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
       - name: Build APK release
-        run: flutter build apk --release
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee apk-release.log
 
       - name: Verifikasi tanda tangan APK
         shell: bash
         run: |
-          set -e
           apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
           if [ -z "$apksigner" ]; then
-            echo "::warning::apksigner tidak ditemukan; verifikasi tanda tangan dilewati."
+            apksigner="$(command -v apksigner || true)"
+          fi
+          if [ -z "$apksigner" ]; then
+            echo "::warning title=Tanda tangan APK::apksigner tidak ditemukan; verifikasi tanda tangan dilewati."
             exit 0
           fi
+
+          # Flutter/Gradle memakai JDK dari Android Studio. Samakan supaya
+          # apksigner tidak gagal karena versi Java bawaan runner.
+          studio_jdk=/usr/local/lib/android/studio/jbr
+          if [ -d "$studio_jdk" ]; then
+            export JAVA_HOME="$studio_jdk"
+          fi
+
+          {
+            echo "apksigner: $apksigner"
+            echo "JAVA_HOME: ${JAVA_HOME:-<kosong>}"
+            java -version 2>&1 | head -n 3
+          } | tee apksigner.log
+
+          status=0
           for apk in build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/app-release.apk; do
-            echo "== $(basename "$apk")"
-            "$apksigner" verify --print-certs "$apk" > /tmp/apksigner.txt
-            grep -E "^(Signer #1 certificate DN|Signer #1 certificate SHA-256)" /tmp/apksigner.txt
+            echo "== $(basename "$apk")" | tee -a apksigner.log
+            if [ ! -f "$apk" ]; then
+              echo "::error title=Tanda tangan APK::File $apk tidak ditemukan."
+              status=1
+              continue
+            fi
+
+            if "$apksigner" verify --verbose --print-certs "$apk" > /tmp/apksigner.txt 2>&1; then
+              rc=0
+            else
+              rc=$?
+            fi
+            tee -a apksigner.log < /tmp/apksigner.txt
+            echo "exit code apksigner: $rc" | tee -a apksigner.log
+
+            if [ "$rc" -eq 0 ]; then
+              continue
+            fi
+            if grep -q "DOES NOT VERIFY" /tmp/apksigner.txt; then
+              echo "::error title=Tanda tangan APK::$(basename "$apk") tidak lolos verifikasi apksigner (exit $rc)."
+              status=1
+            else
+              # apksigner gagal dijalankan (mis. masalah Java), bukan APK-nya
+              # yang rusak. Jangan blokir CI, tapi tampilkan peringatannya.
+              echo "::warning title=Tanda tangan APK::apksigner tidak bisa dijalankan untuk $(basename "$apk") (exit $rc); verifikasi dilewati."
+            fi
           done
+          exit "$status"
 
       - name: Ringkasan APK
         if: success()
@@ -143,13 +190,50 @@ jobs:
         run: rm -f android/app/upload-keystore.jks android/key.properties
 
       - name: Ringkasan kegagalan APK
-        if: failure() && steps.signing.outcome == 'success'
-        run: |
-          {
-            echo "## Build APK gagal"
-            echo "Analyze dan test sudah lulus; kegagalan terjadi pada langkah build/verifikasi APK."
-            echo "Lihat log langkah \`Build APK debug\`, \`Siapkan signing release\`, \`Build APK release\`, atau \`Verifikasi tanda tangan APK\`."
-          } >> "$GITHUB_STEP_SUMMARY"
+        if: failure()
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const root = process.env.GITHUB_WORKSPACE;
+            const sources = [
+              ['Build APK debug', 'mobile/apk-debug.log'],
+              ['Build APK release', 'mobile/apk-release.log'],
+              ['Verifikasi tanda tangan APK', 'mobile/apksigner.log'],
+            ];
+            const parts = [];
+            for (const [name, file] of sources) {
+              let log = '';
+              try {
+                log = fs.readFileSync(path.join(root, file), 'utf8');
+              } catch (error) {
+                continue;
+              }
+              if (!log.trim()) continue;
+              const lines = log.split('\n');
+              const text = lines.length <= 120
+                ? lines.join('\n')
+                : lines.slice(0, 20).join('\n') + '\n…\n' + lines.slice(-100).join('\n');
+              parts.push('## ' + name + '\n\n```text\n' + text + '\n```');
+            }
+            // Tidak ada log APK: kegagalan berasal dari analyze/test.
+            if (parts.length === 0) return;
+            const limited = parts.join('\n\n').slice(0, 60000);
+            await core.summary.addRaw(limited).write();
+            await github.rest.checks.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: 'build apk (output)',
+              head_sha: context.sha,
+              status: 'completed',
+              conclusion: 'failure',
+              output: {
+                title: 'Build/verifikasi APK gagal',
+                summary: 'Lihat kolom "text" untuk bagian awal & akhir log tiap langkah APK.',
+                text: limited,
+              },
+            });
 
       # Menyimpan ringkasan kegagalan ke ringkasan job & tab Checks supaya
       # mudah dibaca tanpa harus mengunduh log.

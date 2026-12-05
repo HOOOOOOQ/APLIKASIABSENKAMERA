@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,7 +27,9 @@ import '../../../classes/presentation/providers/class_providers.dart';
 import '../../domain/entities/user_status_action.dart';
 import '../../domain/permissions.dart';
 import '../providers/admin_providers.dart';
+import '../utils/spreadsheet_flow.dart';
 import '../widgets/admin_widgets.dart';
+import '../widgets/import_summary_dialog.dart';
 
 /// Daftar akun + persetujuan/penolakan/penangguhan oleh admin.
 class UserListPage extends ConsumerStatefulWidget {
@@ -38,10 +42,64 @@ class UserListPage extends ConsumerStatefulWidget {
 class _UserListPageState extends ConsumerState<UserListPage> {
   final _searchController = TextEditingController();
 
+  /// Sedang memproses impor/ekspor Excel.
+  bool _busy = false;
+
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Menjalankan aksi impor/ekspor sambil menampilkan indikator sibuk.
+  Future<void> _runBusy(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _onSpreadsheetSelected(String value) {
+    switch (value) {
+      case 'export':
+        unawaited(_runBusy(_exportUsers));
+      case 'import':
+        unawaited(_runBusy(_importUsers));
+      case 'template':
+        unawaited(_runBusy(_downloadTemplate));
+    }
+  }
+
+  Future<void> _exportUsers() async {
+    final query = ref.read(userListFilterProvider);
+    final search = query.search.trim();
+    await downloadAndShare(
+      context,
+      ref,
+      download: () => ref.read(adminRepositoryProvider).exportUsers(
+            role: query.role.isEmpty ? null : query.role,
+            status: query.status.isEmpty ? null : query.status,
+            search: search.isEmpty ? null : search,
+          ),
+    );
+  }
+
+  Future<void> _downloadTemplate() async {
+    await downloadAndShare(
+      context,
+      ref,
+      download: () =>
+          ref.read(adminRepositoryProvider).downloadUserImportTemplate(),
+    );
+  }
+
+  Future<void> _importUsers() async {
+    final summary = await pickAndImportUsers(context, ref);
+    if (summary == null || !mounted) return;
+    await showImportSummaryDialog(context, summary);
   }
 
   Future<void> _openActions(User user) async {
@@ -87,6 +145,9 @@ class _UserListPageState extends ConsumerState<UserListPage> {
     final query = ref.watch(userListFilterProvider);
     final usersAsync = ref.watch(userListProvider);
     final filter = ref.read(userListFilterProvider.notifier);
+    final permissions = ref.watch(currentPermissionsProvider);
+    final canExport = permissions.contains(Permission.usersExport);
+    final canImport = permissions.contains(Permission.usersImport);
 
     final statusFilters = <(String, String)>[
       ('', l10n.allStatuses),
@@ -96,8 +157,41 @@ class _UserListPageState extends ConsumerState<UserListPage> {
       (AccountStatus.suspended.value, l10n.statusSuspended),
     ];
 
+    final spreadsheetAction = _busy
+        ? const AdminBusyIndicator()
+        : AdminMenuButton(
+            icon: Icons.table_view_rounded,
+            tooltip: l10n.excelMenu,
+            onSelected: _onSpreadsheetSelected,
+            items: [
+              if (canExport)
+                AdminMenuItem(
+                  value: 'export',
+                  icon: Icons.download_rounded,
+                  label: l10n.exportExcel,
+                ),
+              if (canImport) ...[
+                AdminMenuItem(
+                  value: 'import',
+                  icon: Icons.upload_rounded,
+                  label: l10n.importExcel,
+                ),
+                AdminMenuItem(
+                  value: 'template',
+                  icon: Icons.description_outlined,
+                  label: l10n.downloadTemplate,
+                ),
+              ],
+            ],
+          );
+
     return GlassScaffold(
-      appBar: GlassAppBar(title: l10n.users),
+      appBar: GlassAppBar(
+        title: l10n.users,
+        actions: [
+          if (canExport || canImport) spreadsheetAction,
+        ],
+      ),
       body: Column(
         children: [
           Padding(

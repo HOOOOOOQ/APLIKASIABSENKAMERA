@@ -419,6 +419,28 @@ class AppLocalizations {
   String get statusSick => _id ? 'Sakit' : 'Sick';
   String get statusAbsent => _id ? 'Alpa' : 'Absent';
 
+  // ------------------------------------------------------ Impor/ekspor Excel
+  String get excelMenu => _id ? 'Menu Excel' : 'Excel menu';
+  String get exportMenu => _id ? 'Ekspor laporan' : 'Export report';
+  String get exportExcel => _id ? 'Ekspor Excel' : 'Export Excel';
+  String get exportPdf => _id ? 'Ekspor PDF' : 'Export PDF';
+  String get importExcel => _id ? 'Impor Excel' : 'Import Excel';
+  String get downloadTemplate => _id ? 'Unduh template' : 'Download template';
+  String get fileReady => _id ? 'File siap disimpan' : 'File is ready to save';
+  String get shareFailed =>
+      _id ? 'Gagal membuka menu simpan' : 'Could not open the save menu';
+  String get pickFileFailed =>
+      _id ? 'Gagal membuka pemilih file' : 'Could not open the file picker';
+  String get importResultTitle => _id ? 'Hasil impor' : 'Import result';
+  String get importTotal => _id ? 'Total' : 'Total';
+  String get importCreated => _id ? 'Dibuat' : 'Created';
+  String get importUpdated => _id ? 'Diperbarui' : 'Updated';
+  String get importFailed => _id ? 'Gagal' : 'Failed';
+  String get importFailedRows => _id ? 'Baris yang gagal' : 'Failed rows';
+  String rowNumber(int row) => _id ? 'Baris $row' : 'Row $row';
+  String moreRows(int count) =>
+      _id ? '+$count baris lainnya' : '+$count more rows';
+
   // ---------------------------------------------------------- Mascot bubble
   String get mascotGreeting =>
       _id ? 'Halo! Siap absen hari ini?' : 'Hi! Ready to check in today?';

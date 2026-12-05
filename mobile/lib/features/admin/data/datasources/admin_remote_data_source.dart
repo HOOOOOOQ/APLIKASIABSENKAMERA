@@ -1,10 +1,15 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/dio_error_mapper.dart';
 import '../../../auth/data/models/user_model.dart';
+import '../../domain/entities/export_file.dart';
+import '../../domain/entities/import_summary.dart';
 import '../../domain/entities/paginated.dart';
 import '../models/admin_models.dart';
+import '../models/spreadsheet_models.dart';
 
 /// Kontrak sumber data remote fitur admin.
 abstract class AdminRemoteDataSource {
@@ -27,6 +32,18 @@ abstract class AdminRemoteDataSource {
     String? title,
   });
 
+  /// Unduh daftar akun sebagai .xlsx (filter mengikuti daftar di layar).
+  Future<ExportFile> exportUsers({String? role, String? status, String? search});
+
+  /// Unduh template kosong untuk impor akun (.xlsx).
+  Future<ExportFile> downloadUserImportTemplate();
+
+  /// Unggah file .xlsx untuk membuat/memperbarui akun.
+  Future<ImportSummary> importUsers({
+    required Uint8List bytes,
+    required String fileName,
+  });
+
   Future<Paginated<AuditLogModel>> getAuditLogs({
     int page = 1,
     int limit = 25,
@@ -42,6 +59,14 @@ abstract class AdminRemoteDataSource {
     String? from,
     String? to,
     String? classId,
+  });
+
+  /// Unduh rekap absensi sebagai .xlsx atau .pdf.
+  Future<ExportFile> exportAttendanceReport({
+    String? from,
+    String? to,
+    String? classId,
+    String format = 'xlsx',
   });
 
   Future<DashboardModel> getDashboard();
@@ -167,6 +192,71 @@ class DioAdminRemoteDataSource implements AdminRemoteDataSource {
         return DashboardModel.fromJson(_unwrap(response));
       });
 
+  @override
+  Future<ExportFile> exportUsers({
+    String? role,
+    String? status,
+    String? search,
+  }) =>
+      _guard(() async {
+        final response = await _dio.get<List<int>>(
+          '/users/export',
+          queryParameters: <String, dynamic>{
+            if (role != null && role.isNotEmpty) 'role': role,
+            if (status != null && status.isNotEmpty) 'status': status,
+            if (search != null && search.isNotEmpty) 'search': search,
+          },
+          options: Options(responseType: ResponseType.bytes),
+        );
+        return _fileFrom(response, 'pengguna.xlsx');
+      });
+
+  @override
+  Future<ExportFile> downloadUserImportTemplate() => _guard(() async {
+        final response = await _dio.get<List<int>>(
+          '/users/import/template',
+          options: Options(responseType: ResponseType.bytes),
+        );
+        return _fileFrom(response, 'template-impor-pengguna.xlsx');
+      });
+
+  @override
+  Future<ImportSummary> importUsers({
+    required Uint8List bytes,
+    required String fileName,
+  }) =>
+      _guard(() async {
+        final form = FormData.fromMap(<String, dynamic>{
+          'file': MultipartFile.fromBytes(bytes, filename: fileName),
+        });
+        final response = await _dio.post<Map<String, dynamic>>(
+          '/users/import',
+          data: form,
+        );
+        return importSummaryFromJson(_unwrap(response));
+      });
+
+  @override
+  Future<ExportFile> exportAttendanceReport({
+    String? from,
+    String? to,
+    String? classId,
+    String format = 'xlsx',
+  }) =>
+      _guard(() async {
+        final response = await _dio.get<List<int>>(
+          '/reports/attendance/export',
+          queryParameters: <String, dynamic>{
+            'format': format,
+            if (from != null && from.isNotEmpty) 'from': from,
+            if (to != null && to.isNotEmpty) 'to': to,
+            if (classId != null && classId.isNotEmpty) 'classId': classId,
+          },
+          options: Options(responseType: ResponseType.bytes),
+        );
+        return _fileFrom(response, 'laporan-absensi.$format');
+      });
+
   /// Membuka amplop `{ success, data }` dari backend.
   Map<String, dynamic> _unwrap(Response<Map<String, dynamic>> response) {
     final data = response.data?['data'];
@@ -174,6 +264,23 @@ class DioAdminRemoteDataSource implements AdminRemoteDataSource {
     throw const ServerException(
       'Format respons server tidak dikenali.',
       code: 'BAD_RESPONSE',
+    );
+  }
+
+  /// Membaca file biner (beserta nama & tipe dari header respons).
+  ExportFile _fileFrom(Response<List<int>> response, String fallbackName) {
+    final data = response.data;
+    if (data == null || data.isEmpty) {
+      throw const ServerException(
+        'File unduhan kosong.',
+        code: 'EMPTY_FILE',
+      );
+    }
+    return exportFileFromResponse(
+      bytes: Uint8List.fromList(data),
+      fallbackName: fallbackName,
+      contentType: response.headers.value(Headers.contentTypeHeader),
+      contentDisposition: response.headers.value('content-disposition'),
     );
   }
 

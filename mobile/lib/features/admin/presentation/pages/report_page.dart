@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,23 +16,81 @@ import '../../../../core/widgets/manga_empty_state.dart';
 import '../../../../core/widgets/mascot_widget.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../domain/entities/attendance_report.dart';
+import '../../domain/permissions.dart';
 import '../providers/admin_providers.dart';
+import '../utils/spreadsheet_flow.dart';
 import '../widgets/admin_widgets.dart';
 
 /// Laporan rekap absensi per siswa & per hari untuk rentang tanggal.
-class ReportPage extends ConsumerWidget {
+class ReportPage extends ConsumerStatefulWidget {
   const ReportPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReportPage> createState() => _ReportPageState();
+}
+
+class _ReportPageState extends ConsumerState<ReportPage> {
+  /// Sedang mengunduh laporan.
+  bool _busy = false;
+
+  /// Mengunduh rekap untuk rentang tanggal yang sedang dipilih.
+  Future<void> _export(String format) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final query = ref.read(reportFilterProvider);
+    try {
+      await downloadAndShare(
+        context,
+        ref,
+        download: () =>
+            ref.read(adminRepositoryProvider).exportAttendanceReport(
+                  from: Formatters.isoDate(query.from),
+                  to: Formatters.isoDate(query.to),
+                  format: format,
+                ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _onExportSelected(String value) => unawaited(_export(value));
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final query = ref.watch(reportFilterProvider);
     final reportAsync = ref.watch(attendanceReportProvider);
     final filter = ref.read(reportFilterProvider.notifier);
+    final canExport =
+        ref.watch(currentPermissionsProvider).contains(Permission.reportsExport);
+
+    final exportAction = _busy
+        ? const AdminBusyIndicator()
+        : AdminMenuButton(
+            icon: Icons.download_rounded,
+            tooltip: l10n.exportMenu,
+            onSelected: _onExportSelected,
+            items: [
+              AdminMenuItem(
+                value: 'xlsx',
+                icon: Icons.table_view_rounded,
+                label: l10n.exportExcel,
+              ),
+              AdminMenuItem(
+                value: 'pdf',
+                icon: Icons.picture_as_pdf_rounded,
+                label: l10n.exportPdf,
+              ),
+            ],
+          );
 
     return GlassScaffold(
-      appBar: GlassAppBar(title: l10n.reports),
+      appBar: GlassAppBar(
+        title: l10n.reports,
+        actions: [if (canExport) exportAction],
+      ),
       body: Column(
         children: [
           Padding(

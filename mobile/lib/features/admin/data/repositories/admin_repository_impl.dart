@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import '../../../../core/error/result.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../domain/entities/attendance_report.dart';
 import '../../domain/entities/audit_log.dart';
 import '../../domain/entities/dashboard_summary.dart';
+import '../../domain/entities/export_file.dart';
+import '../../domain/entities/import_summary.dart';
 import '../../domain/entities/paginated.dart';
 import '../../domain/entities/user_status_action.dart';
 import '../../domain/repositories/admin_repository.dart';
@@ -92,6 +96,43 @@ class AdminRepositoryImpl implements AdminRepository {
   @override
   Future<Result<DashboardSummary>> getDashboard() =>
       _run(_remote.getDashboard);
+
+  @override
+  Future<Result<ExportFile>> exportUsers({
+    String? role,
+    String? status,
+    String? search,
+  }) =>
+      _run(
+        () => _remote.exportUsers(role: role, status: status, search: search),
+      );
+
+  @override
+  Future<Result<ExportFile>> downloadUserImportTemplate() =>
+      _run(_remote.downloadUserImportTemplate);
+
+  @override
+  Future<Result<ImportSummary>> importUsers({
+    required Uint8List bytes,
+    required String fileName,
+  }) =>
+      _run(() => _remote.importUsers(bytes: bytes, fileName: fileName));
+
+  @override
+  Future<Result<ExportFile>> exportAttendanceReport({
+    String? from,
+    String? to,
+    String? classId,
+    String format = 'xlsx',
+  }) =>
+      _run(
+        () => _remote.exportAttendanceReport(
+          from: from,
+          to: to,
+          classId: classId,
+          format: format,
+        ),
+      );
 
   Future<Result<T>> _run<T>(Future<T> Function() action) async {
     try {

@@ -9,6 +9,7 @@ const Subject = require('../subjects/subject.model');
 const AuditLog = require('../audit/audit.model');
 const userService = require('../users/user.service');
 const roleService = require('../roles/role.service');
+const logger = require('../../config/logger');
 const AppError = require('../../utils/AppError');
 const { visibleClassIds } = require('../../utils/scope');
 const { buildTablePdf } = require('../../utils/pdf');
@@ -56,8 +57,22 @@ function totalOf(counts) {
 
 /** Menentukan kelas yang boleh dilaporkan (seluruh sekolah atau kelas sendiri). */
 async function resolveScope(actor, requestedClassId) {
-  const permissions = await roleService.getPermissions(actor.role);
-  const has = (permission) => permissions.includes('*') || permissions.includes(permission);
+  let permissions;
+  try {
+    // strict: kegagalan membaca matriks role tidak boleh diganti matriks
+    // konstanta, karena matriks konstanta bisa lebih longgar daripada yang
+    // sudah ditetapkan admin.
+    permissions = await roleService.getPermissions(actor.role, { strict: true });
+  } catch (error) {
+    // Fail closed: tanpa daftar permission yang sah, akses ditolak.
+    logger.warn(
+      `Akses laporan ditolak karena permission role gagal dimuat (${actor.role}): ${error.message}`,
+    );
+    throw AppError.forbidden('Kamu tidak punya akses ke laporan', 'FORBIDDEN');
+  }
+
+  const granted = Array.isArray(permissions) ? permissions : [];
+  const has = (permission) => granted.includes('*') || granted.includes(permission);
   const canAll = has(P.REPORTS_ALL);
   const canClass = has(P.REPORTS_CLASS);
 

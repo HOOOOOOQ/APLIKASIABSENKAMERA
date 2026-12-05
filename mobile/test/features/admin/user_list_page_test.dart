@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_absen/core/error/failures.dart';
+import 'package:smart_absen/core/platform/file_gateway.dart';
 import 'package:smart_absen/core/widgets/glass_text_field.dart';
+import 'package:smart_absen/features/admin/domain/entities/import_summary.dart';
 import 'package:smart_absen/features/admin/domain/entities/user_status_action.dart';
 import 'package:smart_absen/features/admin/presentation/pages/user_list_page.dart';
 import 'package:smart_absen/features/admin/presentation/providers/admin_providers.dart';
@@ -31,16 +35,18 @@ void main() {
     role: UserRole.guruMapel,
   );
 
-  Future<FakeAdminRepository> pumpList(
+  Future<({FakeAdminRepository admin, FakeFileGateway gateway})> pumpList(
     WidgetTester tester, {
     required User actor,
     List<User>? users,
     Failure? failure,
+    FakeFileGateway? gateway,
   }) async {
     final admin = FakeAdminRepository(
       users: users ?? <User>[pendingUser, activeUser],
       failure: failure,
     );
+    final files = gateway ?? FakeFileGateway();
     final controller =
         await buildLoggedInController(FakeAuthRepository(), actor);
 
@@ -49,6 +55,7 @@ void main() {
         overrides: [
           authControllerProvider.overrideWith((ref) => controller),
           adminRepositoryProvider.overrideWithValue(admin),
+          fileGatewayProvider.overrideWithValue(files),
           schoolClassesProvider.overrideWith(
             (ref) async => const <SchoolClass>[
               SchoolClass(id: 'c1', name: 'X IPA 1'),
@@ -61,7 +68,17 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    return admin;
+    return (admin: admin, gateway: files);
+  }
+
+  /// Membuka menu Excel lalu mengetuk salah satu butirnya.
+  Future<void> openSpreadsheetMenu(WidgetTester tester, String item) async {
+    await tester.tap(find.byTooltip('Menu Excel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text(item));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
   }
 
   Future<void> openSheet(WidgetTester tester, String name) async {
@@ -108,7 +125,8 @@ void main() {
       (tester) async {
     usePhoneViewport(tester);
     final admin =
-        await pumpList(tester, actor: buildUser(role: UserRole.superAdmin));
+        (await pumpList(tester, actor: buildUser(role: UserRole.superAdmin)))
+            .admin;
 
     expect(find.text('Siti Aminah'), findsOneWidget);
     expect(find.text('Andi Pratama'), findsOneWidget);
@@ -128,7 +146,8 @@ void main() {
   testWidgets('menyetujui akun yang menunggu verifikasi', (tester) async {
     usePhoneViewport(tester);
     final admin =
-        await pumpList(tester, actor: buildUser(role: UserRole.superAdmin));
+        (await pumpList(tester, actor: buildUser(role: UserRole.superAdmin)))
+            .admin;
 
     await openSheet(tester, 'Siti Aminah');
     expect(find.text('Detail akun'), findsOneWidget);
@@ -151,7 +170,8 @@ void main() {
   testWidgets('menolak akun wajib mengisi alasan', (tester) async {
     usePhoneViewport(tester);
     final admin =
-        await pumpList(tester, actor: buildUser(role: UserRole.superAdmin));
+        (await pumpList(tester, actor: buildUser(role: UserRole.superAdmin)))
+            .admin;
 
     await openSheet(tester, 'Siti Aminah');
 
@@ -186,7 +206,8 @@ void main() {
   testWidgets('menangguhkan akun aktif', (tester) async {
     usePhoneViewport(tester);
     final admin =
-        await pumpList(tester, actor: buildUser(role: UserRole.superAdmin));
+        (await pumpList(tester, actor: buildUser(role: UserRole.superAdmin)))
+            .admin;
 
     await openSheet(tester, 'Andi Pratama');
 
@@ -211,7 +232,8 @@ void main() {
       (tester) async {
     usePhoneViewport(tester);
     final admin =
-        await pumpList(tester, actor: buildUser(role: UserRole.waliKelas));
+        (await pumpList(tester, actor: buildUser(role: UserRole.waliKelas)))
+            .admin;
 
     await openSheet(tester, 'Siti Aminah');
 
@@ -233,6 +255,139 @@ void main() {
 
     expect(find.text('Akses ditolak'), findsOneWidget);
     expect(find.text('Coba Lagi'), findsOneWidget);
+
+    await finishTestApp(tester);
+  });
+
+  testWidgets('mengekspor daftar akun sesuai filter ke Excel', (tester) async {
+    usePhoneViewport(tester);
+    final (:admin, :gateway) = await pumpList(
+      tester,
+      actor: buildUser(role: UserRole.superAdmin),
+    );
+
+    await tester.tap(find.text('Menunggu').first);
+    await tester.pump();
+    await tester.pump();
+
+    await openSpreadsheetMenu(tester, 'Ekspor Excel');
+
+    expect(admin.lastExportStatus, 'pending');
+    expect(admin.lastExportRole, isNull);
+    expect(gateway.shared.single.name, 'pengguna.xlsx');
+    expect(find.text('File siap disimpan'), findsOneWidget);
+
+    await finishTestApp(tester);
+  });
+
+  testWidgets('mengunduh template impor', (tester) async {
+    usePhoneViewport(tester);
+    final (:admin, :gateway) = await pumpList(
+      tester,
+      actor: buildUser(role: UserRole.superAdmin),
+    );
+
+    await openSpreadsheetMenu(tester, 'Unduh template');
+
+    expect(gateway.shared.single.name, 'template-impor-pengguna.xlsx');
+    expect(admin.importCalls, 0);
+
+    await finishTestApp(tester);
+  });
+
+  testWidgets('mengimpor akun dari Excel dan menampilkan ringkasan',
+      (tester) async {
+    usePhoneViewport(tester);
+    final (:admin, :gateway) = await pumpList(
+      tester,
+      actor: buildUser(role: UserRole.superAdmin),
+      gateway: FakeFileGateway(
+        picked: PickedSpreadsheet(
+          name: 'akun.xlsx',
+          bytes: Uint8List.fromList(const <int>[1, 2, 3]),
+        ),
+      ),
+    );
+    admin.importSummary = const ImportSummary(
+      total: 4,
+      created: 2,
+      updated: 1,
+      failed: 1,
+      errors: <ImportRowError>[
+        ImportRowError(row: 5, message: 'Email sudah dipakai'),
+      ],
+    );
+
+    await openSpreadsheetMenu(tester, 'Impor Excel');
+
+    expect(gateway.pickCalls, 1);
+    expect(admin.importCalls, 1);
+    expect(admin.lastImportFileName, 'akun.xlsx');
+    expect(admin.lastImportBytes, Uint8List.fromList(const <int>[1, 2, 3]));
+    expect(find.text('Hasil impor'), findsOneWidget);
+    expect(find.text('Total 4'), findsOneWidget);
+    expect(find.text('Dibuat 2'), findsOneWidget);
+    expect(find.text('Diperbarui 1'), findsOneWidget);
+    expect(find.text('Gagal 1'), findsOneWidget);
+    expect(find.text('Baris 5'), findsOneWidget);
+    expect(find.text('Email sudah dipakai'), findsOneWidget);
+
+    await tester.tap(find.text('Tutup'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Hasil impor'), findsNothing);
+
+    await finishTestApp(tester);
+  });
+
+  testWidgets('tidak mengimpor saat dialog pilih file dibatalkan',
+      (tester) async {
+    usePhoneViewport(tester);
+    final (:admin, :gateway) = await pumpList(
+      tester,
+      actor: buildUser(role: UserRole.superAdmin),
+    );
+
+    await openSpreadsheetMenu(tester, 'Impor Excel');
+
+    expect(gateway.pickCalls, 1);
+    expect(admin.importCalls, 0);
+    expect(find.text('Hasil impor'), findsNothing);
+
+    await finishTestApp(tester);
+  });
+
+  testWidgets('menampilkan error saat impor ditolak server', (tester) async {
+    usePhoneViewport(tester);
+    final (:admin, :gateway) = await pumpList(
+      tester,
+      actor: buildUser(role: UserRole.superAdmin),
+      failure: const ServerFailure('Akses ditolak'),
+      gateway: FakeFileGateway(
+        picked: PickedSpreadsheet(
+          name: 'akun.xlsx',
+          bytes: Uint8List.fromList(const <int>[1]),
+        ),
+      ),
+    );
+
+    await openSpreadsheetMenu(tester, 'Impor Excel');
+
+    expect(gateway.pickCalls, 1);
+    expect(admin.importCalls, 1);
+    expect(find.text('Hasil impor'), findsNothing);
+    // Pesan yang sama juga tampil di empty state daftar akun.
+    expect(find.text('Akses ditolak'), findsWidgets);
+
+    await finishTestApp(tester);
+  });
+
+  testWidgets('tanpa permission impor/ekspor tidak ada menu Excel',
+      (tester) async {
+    usePhoneViewport(tester);
+    await pumpList(tester, actor: buildUser(role: UserRole.waliKelas));
+
+    expect(find.byTooltip('Menu Excel'), findsNothing);
 
     await finishTestApp(tester);
   });

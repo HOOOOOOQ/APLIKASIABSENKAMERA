@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../error/exceptions.dart';
@@ -26,7 +28,15 @@ AppException mapDioException(DioException error) {
 
 AppException _fromResponse(Response<dynamic>? response) {
   final statusCode = response?.statusCode ?? 0;
-  final body = response?.data;
+  var body = response?.data;
+  // Unduhan biner (ResponseType.bytes) tetap membawa amplop error JSON.
+  if (body is List<int>) {
+    try {
+      body = jsonDecode(utf8.decode(body));
+    } on Object catch (_) {
+      // Biarkan body apa adanya; pesan bawaan yang dipakai.
+    }
+  }
   var message = 'Terjadi kesalahan pada server.';
   String? code;
 

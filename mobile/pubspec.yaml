@@ -4,10 +4,11 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  # google_sign_in 7.x butuh Dart >= 3.7 (Flutter >= 3.29), sedangkan
-  # flutter_lints 6.x butuh Dart >= 3.8 (Flutter >= 3.32) — jadi
-  # `flutter pub get` praktis mensyaratkan Flutter 3.32+. Versi bahasa paket
-  # sendiri tetap 3.7 (formatter tall-style).
+  # google_sign_in 7.x butuh Dart >= 3.7 (Flutter >= 3.29), flutter_lints 6.x
+  # butuh Dart >= 3.8, file_selector 1.1.0 butuh Dart >= 3.9, dan share_plus
+  # 13.3.1 butuh Dart >= 3.10 (Flutter >= 3.38.1) — jadi `flutter pub get`
+  # praktis mensyaratkan Flutter 3.38.1+. Versi bahasa paket sendiri tetap 3.7
+  # (formatter tall-style).
   sdk: '>=3.7.0 <4.0.0'
 
 dependencies:
@@ -32,6 +33,10 @@ dependencies:
   # Autentikasi
   google_sign_in: ^7.2.0 # API baru: GoogleSignIn.instance + initialize() + authenticate()
   local_auth: ^2.3.0
+
+  # Impor/ekspor Excel (panel admin)
+  file_selector: ^1.1.0 # pilih file .xlsx lewat Storage Access Framework
+  share_plus: ^13.3.1 # simpan/bagikan file hasil unduhan
 
 dev_dependencies:
   flutter_test:

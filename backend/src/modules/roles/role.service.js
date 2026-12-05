@@ -14,11 +14,19 @@ const { ROLES } = require('../../constants/roles');
 const CACHE_TTL_MS = 60 * 1000;
 const cache = new Map();
 
-/** Permission efektif sebuah role (dokumen DB bila ada, jika tidak konstanta). */
-async function getPermissions(role) {
+/**
+ * Permission efektif sebuah role (dokumen DB bila ada, jika tidak konstanta).
+ *
+ * Dengan `strict: true`, kegagalan membaca koleksi `roles` dilempar ke pemanggil
+ * supaya pemanggil bisa menolak akses (fail closed), dan cache dilewati supaya
+ * keputusan tidak pernah diambil dari matriks konstanta hasil fallback.
+ * Tanpa strict, matriks konstanta dipakai sebagai pengganti agar request tidak
+ * ikut gagal.
+ */
+async function getPermissions(role, { strict = false } = {}) {
   const now = Date.now();
   const cached = cache.get(role);
-  if (cached && cached.expiresAt > now) return cached.permissions;
+  if (!strict && cached && cached.expiresAt > now) return cached.permissions;
 
   let permissions = permissionsFor(role);
   try {
@@ -27,10 +35,11 @@ async function getPermissions(role) {
       permissions = doc.permissions;
     }
   } catch (error) {
+    if (strict) throw error;
     // DB bermasalah: pakai matriks konstanta supaya request tidak ikut gagal.
   }
 
-  cache.set(role, { permissions, expiresAt: now + CACHE_TTL_MS });
+  if (!strict) cache.set(role, { permissions, expiresAt: now + CACHE_TTL_MS });
   return permissions;
 }
 

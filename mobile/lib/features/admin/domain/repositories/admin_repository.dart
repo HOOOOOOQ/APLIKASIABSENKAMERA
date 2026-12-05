@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import '../../../../core/error/result.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../entities/attendance_report.dart';
 import '../entities/audit_log.dart';
 import '../entities/dashboard_summary.dart';
+import '../entities/export_file.dart';
+import '../entities/import_summary.dart';
 import '../entities/paginated.dart';
 import '../entities/user_status_action.dart';
 
@@ -51,4 +55,28 @@ abstract class AdminRepository {
 
   /// Ringkasan dashboard sekolah (khusus role tingkat sekolah).
   Future<Result<DashboardSummary>> getDashboard();
+
+  /// Unduh daftar akun sebagai .xlsx (filter mengikuti daftar di layar).
+  Future<Result<ExportFile>> exportUsers({
+    String? role,
+    String? status,
+    String? search,
+  });
+
+  /// Unduh template kosong untuk impor akun (.xlsx).
+  Future<Result<ExportFile>> downloadUserImportTemplate();
+
+  /// Unggah file .xlsx untuk membuat/memperbarui akun.
+  Future<Result<ImportSummary>> importUsers({
+    required Uint8List bytes,
+    required String fileName,
+  });
+
+  /// Unduh rekap absensi sebagai .xlsx atau .pdf.
+  Future<Result<ExportFile>> exportAttendanceReport({
+    String? from,
+    String? to,
+    String? classId,
+    String format = 'xlsx',
+  });
 }
